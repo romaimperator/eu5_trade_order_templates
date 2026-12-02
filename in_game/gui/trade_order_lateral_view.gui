@@ -2294,18 +2294,18 @@ lateralview = {
 						visible = "[GetVariableSystem.HasValue('tot_action', 'delete')]"
 						state = {
 							name = _show
-							duration = 0.3
+							duration = 0.1
 							next = tot_delete_clear
 						}
 						state = {
 							name = tot_delete_clear
-							duration = 0.1
+							duration = 0.05
 							on_start = "[PdxGuiTriggerAllAnimations('tot_clear')]"
 							next = tot_names
 						}
 						state = {
 							name = tot_names
-							duration = 0.1
+							duration = 0.05
 							on_start = "[GetVariableSystem.Set('tot_dec', GetVariableSystem.Get('tot_slot'))]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', GetVariableSystem.Get('tot_col'))]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2313,7 +2313,7 @@ lateralview = {
 						}
 						state = {
 							name = tot_delete_done
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[GetVariableSystem.Clear('tot_action')]"
 						}
 					}

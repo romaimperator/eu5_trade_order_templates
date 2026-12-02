@@ -27,7 +27,7 @@ ENTRY_POSITIONS = 8
 # once per direction plus the Any entries, 157 with the 75 vanilla goods, so 200 leaves room for
 # goods from other mods. Each call removes the first entry; calls on an empty editor do nothing.
 MAX_ENTRIES = 200
-# Load step length in seconds; see the load chain in build_block.
+# Length in seconds of driver steps that only need to stay in order; see the load chain.
 LOAD_STEP = 0.05
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
 # Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
@@ -332,19 +332,19 @@ def state_lines(name, duration, start=(), finish=(), nxt=None):
     return lines
 
 
-def chain(steps, done_name, done_start=(), show=0.3):
+def chain(steps, done_name, done_start=(), show=0.3, done=0.1):
     """Driver states for (name, duration, on_start lines, on_finish lines) steps, then a done
-    state that clears the action. The game doesn't play a state reached by next that has no
-    on_start or on_finish ("Animation triggered has no valid state properties") and the chain
-    stops there, so every step needs a line. The first step waits `show` seconds, long enough
-    for the action's workers to be built."""
+    state that clears the action after `done` seconds. The game doesn't play a state reached by
+    next that has no on_start or on_finish ("Animation triggered has no valid state properties")
+    and the chain stops there, so every step needs a line. The first step waits `show` seconds,
+    long enough for the action's workers to be built."""
     lines = state_lines("_show", show, nxt=steps[0][0])
     for n, (name, duration, start, finish) in enumerate(steps):
         if not start and not finish:
             raise ValueError(f"driver step {name} has no on_start or on_finish line")
         nxt = steps[n + 1][0] if n + 1 < len(steps) else done_name
         lines += state_lines(name, duration, start, finish, nxt)
-    lines += state_lines(done_name, 0.1, done_start, [f"{V}.Clear('tot_action')"])
+    lines += state_lines(done_name, done, done_start, [f"{V}.Clear('tot_action')"])
     return lines
 
 
@@ -543,8 +543,12 @@ def build_block():
 
     # Delete: clear the slot, then read its name back. Triggered states run on a later frame, so
     # the clear fires as its step starts and the step's duration lets the clear workers unpin the
-    # name before the decoder reads it.
-    driver("delete", chain([("tot_delete_clear", 0.1, [trigger("tot_clear")], []), names_step], "tot_delete_done"))
+    # name before the decoder reads it. The clear workers exist once the action is set, and
+    # 0.1 s is enough to build them (the save's bit workers get the same), so the first wait is
+    # 0.1 s; the other steps only need to stay in order, so they take LOAD_STEP.
+    driver("delete", chain([("tot_delete_clear", LOAD_STEP, [trigger("tot_clear")], []),
+                            decode_step("tot_names", SLOT_NUM, COL, LOAD_STEP)],
+                           "tot_delete_done", show=0.1, done=LOAD_STEP))
 
     # Reading the names uses no workers, so it needs no wait for them to be built.
     driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
