@@ -39,11 +39,10 @@ TOOLTIP_FIX = ('datacontext = "[TradeOrderItem.GetMarket]"',
 
 # Numbers are stored as round(|value| * SCALE) in NUM_BITS pins (<name>_b0 .. <name>_b23), so
 # three decimals up to 16777.215. The GUI has no float-to-int conversion, so the save works the
-# bits out from the top down, BITS_PER_STEP per driver step, comparing the value with the bits
-# already pinned. Values past the maximum save as the maximum.
+# bits out from the top down, one line per bit in a single driver callback, comparing the value
+# with the bits the lines before it set. Values past the maximum save as the maximum.
 SCALE = 1000
 NUM_BITS = 24
-BITS_PER_STEP = 2
 TV = "TradeOrderLateralView"
 V = "GetVariableSystem"
 NUMBERS = [
@@ -161,37 +160,25 @@ def saved_min_profit(pin=SLOT):
     return f"Select_float({pinned(lit('mp_neg'), pin)}, Negate_float({m}), {m})"
 
 
-def bit_conditions(name, source, lo):
-    """Save-side condition for each bit in [lo, lo + BITS_PER_STEP), given that the higher bits
-    are already pinned: the digit d these bits form satisfies P + d*2^lo <= S < P + (d+1)*2^lo,
-    where S is the rounded scaled value and P the pinned higher bits. The top digit's range is
-    left open, so values past the maximum set every bit."""
-    s = f"Add_float(Multiply_float({source}, {flt(SCALE)}), {flt(0.5)})"
-    p = fsum([bit_value(name, k) for k in range(lo + BITS_PER_STEP, NUM_BITS)])
-    top = 2 ** BITS_PER_STEP - 1
-
-    def at_least(d):
-        return f"GreaterThanOrEqualTo_float({s}, Add_float({p}, {flt(d * 2 ** lo)}))"
-
-    conds = {}
-    for j in range(BITS_PER_STEP):
-        digits = [d for d in range(top + 1) if d >> j & 1]
-        runs = []
-        for d in digits:
-            if runs and runs[-1][1] == d - 1:
-                runs[-1][1] = d
-            else:
-                runs.append([d, d])
-        parts = [at_least(a) if b == top else f"And({at_least(a)}, Not({at_least(b + 1)}))"
-                 for a, b in runs]
-        cond = parts[-1]
-        for part in reversed(parts[:-1]):
-            cond = f"Or({part}, {cond})"
-        conds[lo + j] = cond
-    return conds
+def bit_var(name, k):
+    """GUI variable holding 'y' while the save has worked out that bit k of the number is set."""
+    return f"tot_b{name}{k}"
 
 
-BIT_STEPS = list(range(NUM_BITS - BITS_PER_STEP, -1, -BITS_PER_STEP))
+def bit_lines():
+    """Driver lines that work out every bit of the numbers into bit_var variables, from the top
+    down. The lines run in order within the callback, so each bit compares the rounded scaled
+    value S with P, the bits set above it: the bit is set when S >= P + 2^k. The top bits have no
+    upper bound, so values past the maximum set every bit."""
+    lines = []
+    for name, source in NUMBERS:
+        s = f"Add_float(Multiply_float({source}, {flt(SCALE)}), {flt(0.5)})"
+        for k in reversed(range(NUM_BITS)):
+            p = fsum([f"Select_float({V}.HasValue('{bit_var(name, j)}', 'y'), {flt(2 ** j)}, {flt(0)})"
+                      for j in range(k + 1, NUM_BITS)])
+            cond = f"GreaterThanOrEqualTo_float({s}, Add_float({p}, {flt(2 ** k)}))"
+            lines.append(f"{V}.Set('{bit_var(name, k)}', Select_CString({cond}, 'y', ''))")
+    return lines
 
 
 # Name tracking. Positions in variable names are unary strings ('x', 'xx', ...) so the next or
@@ -306,7 +293,7 @@ DELETING = action_is("delete")
 def gate_for(state):
     if state == "tot_clear":
         return f"Or({SAVING}, {DELETING})"
-    if state == "tot_write" or state.startswith("tot_bits_"):
+    if state == "tot_write":
         return SAVING
     return LOADING
 
@@ -542,12 +529,16 @@ def build_block():
         w("\t\t\t\t\t}\n")
 
     names_step = decode_step("tot_names", SLOT_NUM, COL, 0.1)
-    # Save: clear the slot, write the editor's state and the typed name, then the number bits
-    # from the top down (each step compares against the bits the previous steps pinned), then
-    # read the slot's name back for the list and empty the name box.
-    save_steps = [fire("tot_save_clear", "tot_clear"), fire("tot_save_write", "tot_write")]
-    save_steps += [fire(f"tot_save_bits_{lo}", f"tot_bits_{lo}") for lo in BIT_STEPS]
-    save_steps += [names_step]
+    # Save: work out the number bits into GUI variables, clear the slot, write the editor's state,
+    # the typed name and the bits, then read the slot's name back for the list and empty the
+    # name box. Triggered states run on a later frame, and two fired in the same frame can run in
+    # either order (the decoder first), so the clear and the write fire as their steps start and
+    # each step's duration separates them from the next. The bit workers exist only for set
+    # bits, so the clear step's duration also lets them be built before the write.
+    save_steps = [("tot_save_numbers", 0.05, [], bit_lines()),
+                  ("tot_save_clear", 0.1, [trigger("tot_clear")], []),
+                  ("tot_save_write", 0.1, [trigger("tot_write")], []),
+                  names_step]
     driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING))
 
     # Delete: clear the slot, then read its name back. Triggered states run on a later frame, so
@@ -630,10 +621,10 @@ def build_block():
     out.append(worker(5, f"{tv}.GetIsPercentage", "tot_write", f"{SLOT}.Pin('cap_pct')"))
     out.append(worker(5, f"{tv}.GetUseMinProfit", "tot_write", f"{SLOT}.Pin('mp_use')"))
     out.append(worker(5, f"LessThan_float({tv}.GetMinProfit, {flt(0)})", "tot_write", f"{SLOT}.Pin('mp_neg')"))
-    for lo in BIT_STEPS:
-        for name, source in NUMBERS:
-            for k, cond in bit_conditions(name, source, lo).items():
-                out.append(worker(5, cond, f"tot_bits_{lo}", f"{SLOT}.Pin({bit_key(name, k)})"))
+    for name, _ in NUMBERS:
+        for k in range(NUM_BITS):
+            out.append(worker(5, f"{V}.HasValue('{bit_var(name, k)}', 'y')", "tot_write",
+                              f"{SLOT}.Pin({bit_key(name, k)})"))
 
     # Load: capacity mode and min profit use toggle only when they differ from the slot.
     out.append(worker(5, xor(f"{tv}.GetIsPercentage", pinned(lit('cap_pct'))), "tot_cap_mode", f"{tv}.TogglePercentage"))

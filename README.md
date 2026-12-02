@@ -72,8 +72,8 @@ Trade orders have no script support, so everything happens in the GUI:
   outside a save. They hold yes/no keys only, written to disk on every change. Keys must be
   lowercase `[a-z0-9_]`; other characters can break the file.
 - **Numbers:** the GUI can't turn a float into an integer, so capacity and min profit are stored
-  as round(value x 1000) in 24 bit keys, worked out two bits per step from the top down by
-  comparing against the bits already written.
+  as round(value x 1000) in 24 bit keys. Save works the bits out from the top down in one
+  callback, whose lines run in order, each comparing against the bits the lines before it set.
 - **Names:** the GUI can't split a string, so the name box tracks keystrokes (new text = old text
   plus one character, or a backspace) and stores each position's character code as a key
   (`n3_c97`). The first time the list opens in a session, it decodes every slot's name into GUI
