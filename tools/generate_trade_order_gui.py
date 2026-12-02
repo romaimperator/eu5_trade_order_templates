@@ -341,9 +341,13 @@ def state_lines(name, duration, start=(), finish=(), nxt=None):
 
 def chain(steps, done_name, done_start=()):
     """Driver states for (name, duration, on_start lines, on_finish lines) steps, then a done
-    state that clears the action."""
+    state that clears the action. The game doesn't play a state reached by next that has no
+    on_start or on_finish ("Animation triggered has no valid state properties") and the chain
+    stops there, so every step needs a line."""
     lines = state_lines("_show", 0.3, nxt=steps[0][0])
     for n, (name, duration, start, finish) in enumerate(steps):
+        if not start and not finish:
+            raise ValueError(f"driver step {name} has no on_start or on_finish line")
         nxt = steps[n + 1][0] if n + 1 < len(steps) else done_name
         lines += state_lines(name, duration, start, finish, nxt)
     lines += state_lines(done_name, 0.1, done_start, [f"{V}.Clear('tot_action')"])
@@ -535,7 +539,10 @@ def build_block():
     save_steps += [names_step]
     driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING))
 
-    driver("delete", chain([fire("tot_delete_clear", "tot_clear"), names_step], "tot_delete_done"))
+    # Delete: clear the slot, then read its name back. Triggered states run on a later frame, so
+    # the clear fires as its step starts and the step's duration lets the clear workers unpin the
+    # name before the decoder reads it.
+    driver("delete", chain([("tot_delete_clear", 0.1, [trigger("tot_clear")], []), names_step], "tot_delete_done"))
 
     driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
                             for s in range(1, SLOTS + 1)],

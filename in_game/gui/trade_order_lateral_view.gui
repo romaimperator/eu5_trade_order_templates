@@ -2316,7 +2316,7 @@ lateralview = {
 						state = {
 							name = tot_delete_clear
 							duration = 0.1
-							on_finish = "[PdxGuiTriggerAllAnimations('tot_clear')]"
+							on_start = "[PdxGuiTriggerAllAnimations('tot_clear')]"
 							next = tot_names
 						}
 						state = {

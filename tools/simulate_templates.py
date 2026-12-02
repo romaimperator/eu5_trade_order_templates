@@ -148,7 +148,7 @@ GLOBALS = {
     "Pin": lambda c: ("pin", c),
     "GetTextFromSelfOrAnyChildEditbox": lambda w: S["editbox"],
     "PdxClearEditBoxText": lambda w: do(clear_editbox),
-    "PdxGuiTriggerAllAnimations": lambda name: do(lambda: run_trigger(name)),
+    "PdxGuiTriggerAllAnimations": lambda name: do(lambda: trigger(name)),
 }
 
 
@@ -233,7 +233,8 @@ def driver_states(action):
     for body in re.findall(r"state = \{\n(.*?)\n\t*\}", m.group(1), re.S):
         name = re.search(r"name = (\w+)", body).group(1)
         nxt = re.search(r"next = (\w+)", body)
-        states[name] = dict(start=re.findall(r'on_start = "\[(.*)\]"', body),
+        states[name] = dict(duration=float(re.search(r"duration = (\S+)", body).group(1)),
+                            start=re.findall(r'on_start = "\[(.*)\]"', body),
                             finish=re.findall(r'on_finish = "\[(.*)\]"', body),
                             next=nxt.group(1) if nxt else None)
     return states
@@ -243,6 +244,25 @@ DRIVERS = {a: driver_states(a) for a in ("save", "load", "delete", "decode")}
 DECODER = re.findall(r'on_finish = "\[(.*)\]"',
                      re.search(r"name = tot_decode\n((?:\t*on_finish = .*\n)+)", BLOCK).group(1))
 assert len(DECODER) == len(g.ALPHABET) + 3 * g.NAME_LEN + 2
+
+
+PENDING = []
+
+
+def trigger(name):
+    """PdxGuiTriggerAllAnimations: the game runs the triggered state on a later frame, not
+    during the call."""
+    PENDING.append(name)
+
+
+def run_pending():
+    """Runs the states triggered since the last frame. The name decoder comes before the workers
+    in the file and runs first, so a step that reads pins right after another step changed them
+    sees the old pins, as in the game."""
+    names = sorted(PENDING, key=lambda n: n != "tot_decode")
+    PENDING.clear()
+    for name in names:
+        run_trigger(name)
 
 
 def run_trigger(name):
@@ -280,9 +300,16 @@ def run_action_chain():
     states, name = DRIVERS[action], "_show"
     while name:
         st = states[name]
-        for line in st["start"] + st["finish"]:
+        # The game doesn't play a state reached by next without on_start or on_finish lines.
+        assert name == "_show" or st["start"] or st["finish"], f"{action} chain stalls at empty state {name}"
+        for line in st["start"]:
             run_line(line)
-        name = st["next"]
+        if st["duration"] > 0:  # later frames: what on_start and the previous on_finish triggered runs
+            run_pending()
+        for line in st["finish"]:
+            run_line(line)
+        name = st["next"]  # the next state starts in the same frame
+    run_pending()
     assert "tot_action" not in S["vars"], "chain did not clear the action"
 
 
@@ -490,11 +517,13 @@ def scenario():
     click("Delete", 2)
     check(row_text(2).startswith("2. Ax"), "first Delete click only asks")
     click("Delete?", 2)
-    check(row_text(2) == "2. Empty" and yes_keys(2) == [], f"slot deleted, keys left yes: {yes_keys(2)}")
+    check(row_text(2) == "2. Empty" and yes_keys(2) == [],
+          f"named slot deleted: {row_text(2)}, keys left yes: {yes_keys(2)}")
     check(header_text() == "Last used: 10. Zz 9-_.", "header keeps the last used slot: " + header_text())
     click("Delete", 10)
     click("Delete?", 10)
-    check(header_text() == "" and row_text(10) == "10. Empty", "deleting the last used slot clears the header")
+    check(header_text() == "" and row_text(10) == "10. Empty",
+          f"deleting the last used slot clears the header: {header_text()!r}, {row_text(10)}")
     check(row_text(1).startswith("1. Unnamed"), "other slots untouched")
 
     edit("pasted text")
