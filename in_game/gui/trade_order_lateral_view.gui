@@ -152,7 +152,7 @@ template trade_order_editing_card_tooltip {
 										visible = "[Not(TradeOrderGoodsEntryItem.GetIsAny)]"
 										datacontext = "[TradeOrderGoodsEntryItem.GetGoods]"
 										texture = "[GetGoodsIcon(Goods.Self)]"
-										datacontext = "[TradeOrderItem.GetMarket]"
+										datacontext = "[TradeOrderLateralView.GetMarket]"
 										datacontext = "[Market.GetMarketEntry(Goods.Self)]"
 										onmousehierarchyenter = "[PdxGuiWidget.SetHighlightGoods(Goods.Self)]"
 										tooltipwidget = { using = SpecificGoodsMarket_tooltip }

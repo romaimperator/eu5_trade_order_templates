@@ -22,6 +22,12 @@ NAME_LEN = 20
 ENTRY_POSITIONS = 8
 REMOVE_ROUNDS = 12
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
+# Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
+# order doesn't have yet, so hovering the card of a new order floods error.log with "No context
+# supplied" for TradeOrderItem.GetMarket and Market.GetMarketEntry. The editor's own market is the
+# same market and always set; the tooltip's goods names already use it.
+TOOLTIP_FIX = ('datacontext = "[TradeOrderItem.GetMarket]"',
+               'datacontext = "[TradeOrderLateralView.GetMarket]"')
 
 # Numbers are stored as round(|value| * SCALE) in NUM_BITS pins (<name>_b0 .. <name>_b23), so
 # three decimals up to 16777.215. The GUI has no float-to-int conversion, so the save works the
@@ -671,6 +677,11 @@ def main():
         text = f.read()
     if text.count(ANCHOR) != 1:
         sys.exit(f"anchor found {text.count(ANCHOR)} times, expected 1")
+    old, new = TOOLTIP_FIX
+    if text.count(old) != 1:
+        sys.exit(f"tooltip fix: {old} found {text.count(old)} times, expected 1; check whether the "
+                 "game patch changed or fixed the editing card tooltip")
+    text = text.replace(old, new, 1)
     block = build_block()
     # A string literal starting with '(' is read as a type cast ('(float)1'), and any other
     # type name fails the whole expression, so only real casts may start with it.

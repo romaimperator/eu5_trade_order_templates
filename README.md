@@ -47,6 +47,10 @@ python3 tools/generate_trade_order_gui.py "<game>/game/in_game/gui/trade_order_l
 Edit the generator, not the generated file. Any other mod that overrides the same file conflicts
 with this one.
 
+The generator also fixes one vanilla line: the editing card's tooltip took its market from the
+edited order, which a new order doesn't have, and flooded `error.log` on hover. It now uses the
+editor's market. If a patch changes that line, the generator stops and says so.
+
 The goods list the editor uses (`tot_goods`) is built by `tot_on_init_lobby` on game start and on
 every load, so it also works in saves started without the mod.
 
