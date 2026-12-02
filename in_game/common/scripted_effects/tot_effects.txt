@@ -1,0 +1,9 @@
+﻿# Every goods type, in a global list the trade order editor reads: its template workers match
+# saved goods keys against it, and it backs their one-item datamodels.
+# Called once per lobby from tot_on_init_lobby.
+tot_populate_goods = {
+	clear_global_variable_list = tot_goods
+	every_goods = {
+		add_to_global_variable_list = { name = tot_goods target = this }
+	}
+}

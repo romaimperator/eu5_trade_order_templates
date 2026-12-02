@@ -1,0 +1,79 @@
+# Trade Order Templates
+
+Adds a Templates section to the trade order editor. Save the order you're editing to one of 10
+named slots, then load it into any trade order editor later, in this game or another one.
+
+A template stores:
+
+- goods entries in order (specific goods and the Any entries: any import/export, construction,
+  building and pop needs, food import/export), up to 8
+- focus (profit, food, shortage)
+- import and export markets: Any Market, market groups (owned, domestic, subject, colonial,
+  missing institution) or a custom selection (the selected markets themselves aren't stored)
+- capacity, as a percentage or an amount
+- minimum profit, and whether it's on
+
+## Using it
+
+Open the trade order editor and click **Show templates**. Each row shows a slot's name and a
+summary with Load, Save and Delete buttons.
+
+- **Save** stores the editor's current order in that slot. Type a name first to name or rename
+  the slot; with the name box empty, Save keeps the slot's name. Saving over a saved slot asks
+  for a second click (**Overwrite?**).
+- **Load** fills the editor from the slot. Apply the order as usual.
+- **Delete** empties the slot after a second click (**Delete?**).
+
+Names can use letters, digits, space, `-`, `_` and `.`, up to 20 characters. Type them; pasting
+or editing in the middle of a name can't be tracked, and the panel asks you to clear and retype.
+
+## Where templates live
+
+Templates are stored in `pin_collections.txt` in the game's user folder (next to `mod/` and
+`save games/`), one block per slot: `tot_slot_1={ ... }` to `tot_slot_10={ ... }`. They don't
+depend on any save, so they carry over to new games. Deleting a slot sets its keys to `no`; the
+game has no way to remove a key, so used keys stay in the file.
+
+## Maintenance
+
+The mod replaces the whole vanilla `in_game/gui/trade_order_lateral_view.gui`, because the editor's
+data context only exists inside that file. After each game patch, regenerate it from the new
+vanilla file:
+
+```
+python3 tools/generate_trade_order_gui.py "<game>/game/in_game/gui/trade_order_lateral_view.gui" in_game/gui/trade_order_lateral_view.gui
+```
+
+Edit the generator, not the generated file. Any other mod that overrides the same file conflicts
+with this one.
+
+The goods list the editor uses (`tot_goods`) is built by `tot_on_init_lobby` on game start and on
+every load, so it also works in saves started without the mod.
+
+## How it works
+
+Trade orders have no script support, so everything happens in the GUI:
+
+- **Storage:** the GUI's pin collections (`Pin('<collection>')`) are the only data a mod can keep
+  outside a save. They hold yes/no keys only, written to disk on every change. Keys must be
+  lowercase `[a-z0-9_]`; other characters can break the file.
+- **Numbers:** the GUI can't turn a float into an integer, so capacity and min profit are stored
+  as round(value x 1000) in 24 bit keys, worked out two bits per step from the top down by
+  comparing against the bits already written.
+- **Names:** the GUI can't split a string, so the name box tracks keystrokes (new text = old text
+  plus one character, or a backspace) and stores each position's character code as a key
+  (`n3_c97`). Opening the list decodes every slot's name into GUI variables.
+- **Actions:** buttons set a GUI variable that starts a chain of animation states; each step
+  triggers worker widgets that read the editor or the slot and call one function.
+
+Engine rules this depends on (EU5 1.4.9):
+
+- `PdxGuiTriggerAllAnimations` on a hidden widget doesn't skip it: the animation waits and plays
+  when the widget becomes visible, and triggering another state doesn't cancel it. Workers
+  therefore exist only while their condition holds (a one-item `DataModelFirst` with a count of
+  1 or 0) instead of being hidden.
+- A widget gets no `_show` when its gated parent becomes visible in the same frame, so the
+  driver chains sit in an ungated container.
+- A string literal starting with `(` is read as a type cast (`'(float)1'`); anything else in
+  that position fails the whole expression and the text shows `default`.
+- An `ontextedited`, `onclick` or state can hold several lines; they run in order.

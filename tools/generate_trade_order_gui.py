@@ -1,0 +1,688 @@
+"""Builds in_game/gui/trade_order_lateral_view.gui: vanilla trade_order_lateral_view.gui plus a
+Templates section that saves the editor's goods entries, focus, market groups, capacity
+(percentage or absolute) and minimum profit to named slots in pin_collections.txt and loads them
+back into the editor.
+
+Each slot is its own pin collection (tot_slot_<n>). The save, load and delete workers exist
+once and act on the selected slot, whose collection name the row buttons put in tot_col.
+
+Names are typed into an editbox and tracked keystroke by keystroke (the GUI can't split a
+string), then stored per position as n<position>_c<character code> pins. Opening the list decodes
+every slot's name into GUI variables once, so the rows only concatenate variables.
+
+Usage: python3 tools/generate_trade_order_gui.py <vanilla trade_order_lateral_view.gui> in_game/gui/trade_order_lateral_view.gui
+
+Rerun it against the new vanilla file after each game patch: the mod replaces the whole file.
+"""
+import re
+import sys
+
+SLOTS = 10
+NAME_LEN = 20
+ENTRY_POSITIONS = 8
+REMOVE_ROUNDS = 12
+ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
+
+# Numbers are stored as round(|value| * SCALE) in NUM_BITS pins (<name>_b0 .. <name>_b23), so
+# three decimals up to 16777.215. The GUI has no float-to-int conversion, so the save works the
+# bits out from the top down, BITS_PER_STEP per driver step, comparing the value with the bits
+# already pinned. Values past the maximum save as the maximum.
+SCALE = 1000
+NUM_BITS = 24
+BITS_PER_STEP = 2
+TV = "TradeOrderLateralView"
+V = "GetVariableSystem"
+NUMBERS = [
+    ("cap", f"{TV}.GetAllocatedValue"),
+    ("mp", f"Abs_float({TV}.GetMinProfit)"),
+]
+
+# Characters a name can hold. Pin keys can't hold most of them, so names store character codes.
+ALPHABET = (
+    "abcdefghijklmnopqrstuvwxyz"
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    "0123456789"
+    " -_."
+)
+
+DIRECTIONS = [("imp", "Import"), ("exp", "Export")]
+MARKET_GROUPS = [
+    ("owned", "Owned"),
+    ("domestic", "Domestic"),
+    ("subject", "Subject"),
+    ("colonial", "Colonial"),
+    ("institution", "MissingInstitution"),
+]
+# Any-entry kinds: key suffix, editor condition on TradeOrderGoodsEntryItem, editor add function.
+E = "TradeOrderGoodsEntryItem"
+ANY_KINDS = [
+    ("any_imp", f"And({E}.GetIsAny, And({E}.GetIsImport, EqualTo_int32({E}.GetNeedCategory, '(int32)0')))", "AddAnyImportGood"),
+    ("any_exp", f"And({E}.GetIsAny, And(Not({E}.GetIsImport), EqualTo_int32({E}.GetNeedCategory, '(int32)0')))", "AddAnyExportGood"),
+    ("need_1", f"And({E}.GetIsAny, EqualTo_int32({E}.GetNeedCategory, '(int32)1'))", "AddAnyGovernmentNeedGood"),
+    ("need_2", f"And({E}.GetIsAny, EqualTo_int32({E}.GetNeedCategory, '(int32)2'))", "AddAnyBuildingNeedGood"),
+    ("need_3", f"And({E}.GetIsAny, EqualTo_int32({E}.GetNeedCategory, '(int32)3'))", "AddAnyPopNeedGood"),
+    ("food_imp", f"And({E}.GetIsAny, And({E}.GetIsImport, EqualTo_int32({E}.GetNeedCategory, '(int32)4')))", "AddAnyFoodImportGood"),
+    ("food_exp", f"And({E}.GetIsAny, And(Not({E}.GetIsImport), EqualTo_int32({E}.GetNeedCategory, '(int32)4')))", "AddAnyFoodExportGood"),
+]
+SPECIFIC_KINDS = [
+    ("imp", f"And(Not({E}.GetIsAny), {E}.GetIsImport)", "AddSpecificImportGood"),
+    ("exp", f"And(Not({E}.GetIsAny), Not({E}.GetIsImport))", "AddSpecificExportGood"),
+]
+
+
+def lit(s):
+    return f"'{s}'"
+
+
+def gvar(name):
+    return f"{V}.Get('{name}')"
+
+
+def concat(parts):
+    expr = parts[0]
+    for part in parts[1:]:
+        expr = f"Concatenate({expr}, {part})"
+    return expr
+
+
+# The selected slot: its collection name and number, set by the row buttons.
+COL = gvar("tot_col")
+SLOT = f"Pin({COL})"
+SLOT_NUM = gvar("tot_slot")
+# The slot the name decoder is reading.
+DEC_NUM = gvar("tot_dec")
+DEC_PIN = f"Pin({gvar('tot_dcol')})"
+IDLE = f"Not({V}.Exists('tot_action'))"
+DECODED = f"{V}.Exists('tot_decoded')"
+
+
+def slot_pin(s):
+    return f"Pin('tot_slot_{s}')"
+
+
+def pinned(key_expr, pin=SLOT):
+    return f"{pin}.IsPinnedDefaultNo({key_expr})"
+
+
+def xor(a, b):
+    return f"Or(And({a}, Not({b})), And(Not({a}), {b}))"
+
+
+def flt(x):
+    return f"'(float){x}'"
+
+
+def fsum(terms):
+    """Nested Add_float over the terms; 0 when there are none."""
+    if not terms:
+        return flt(0)
+    expr = terms[-1]
+    for t in reversed(terms[:-1]):
+        expr = f"Add_float({t}, {expr})"
+    return expr
+
+
+def isum(terms):
+    expr = terms[-1]
+    for t in reversed(terms[:-1]):
+        expr = f"Add_int32({t}, {expr})"
+    return expr
+
+
+def bit_key(name, k):
+    return lit(f"{name}_b{k}")
+
+
+def bit_value(name, k, pin=SLOT):
+    return f"Select_float({pinned(bit_key(name, k), pin)}, {flt(2 ** k)}, {flt(0)})"
+
+
+def saved_magnitude(name, pin=SLOT):
+    """The stored number, decoded from its bit pins."""
+    return f"Divide_float({fsum([bit_value(name, k, pin) for k in range(NUM_BITS)])}, {flt(SCALE)})"
+
+
+def saved_min_profit(pin=SLOT):
+    m = saved_magnitude("mp", pin)
+    return f"Select_float({pinned(lit('mp_neg'), pin)}, Negate_float({m}), {m})"
+
+
+def bit_conditions(name, source, lo):
+    """Save-side condition for each bit in [lo, lo + BITS_PER_STEP), given that the higher bits
+    are already pinned: the digit d these bits form satisfies P + d*2^lo <= S < P + (d+1)*2^lo,
+    where S is the rounded scaled value and P the pinned higher bits. The top digit's range is
+    left open, so values past the maximum set every bit."""
+    s = f"Add_float(Multiply_float({source}, {flt(SCALE)}), {flt(0.5)})"
+    p = fsum([bit_value(name, k) for k in range(lo + BITS_PER_STEP, NUM_BITS)])
+    top = 2 ** BITS_PER_STEP - 1
+
+    def at_least(d):
+        return f"GreaterThanOrEqualTo_float({s}, Add_float({p}, {flt(d * 2 ** lo)}))"
+
+    conds = {}
+    for j in range(BITS_PER_STEP):
+        digits = [d for d in range(top + 1) if d >> j & 1]
+        runs = []
+        for d in digits:
+            if runs and runs[-1][1] == d - 1:
+                runs[-1][1] = d
+            else:
+                runs.append([d, d])
+        parts = [at_least(a) if b == top else f"And({at_least(a)}, Not({at_least(b + 1)}))"
+                 for a, b in runs]
+        cond = parts[-1]
+        for part in reversed(parts[:-1]):
+            cond = f"Or({part}, {cond})"
+        conds[lo + j] = cond
+    return conds
+
+
+BIT_STEPS = list(range(NUM_BITS - BITS_PER_STEP, -1, -BITS_PER_STEP))
+
+
+# Name tracking. Positions in variable names are unary strings ('x', 'xx', ...) so the next or
+# previous position needs only Concatenate and a stored predecessor.
+NEW = gvar("tot_nnew")
+OLD = gvar("tot_nold")
+LEN = gvar("tot_nlen")
+NEXT = f"Concatenate({LEN}, 'x')"
+REBUILT = concat([gvar("tot_nc" + "x" * p) for p in range(1, NAME_LEN + 1)])
+TYPED = f"Not(StringIsEmpty({NEW}))"
+MATCH = f"EqualTo_string({REBUILT}, {NEW})"
+CAN_SAVE = f"And({DECODED}, Or(Not({TYPED}), {MATCH}))"
+TRACKING_VARS = ["tot_nnew", "tot_nold", "tot_nlen", "tot_nhit", "tot_nhitk",
+                 "tot_ndel", "tot_nprev"]
+TRACKING_VARS += [f"tot_n{kind}" + "x" * p for p in range(1, NAME_LEN + 1) for kind in "ckp"]
+CLEAR_TRACKING = [f"{V}.Clear('{name}')" for name in TRACKING_VARS]
+
+
+def tvar(kind, pos_expr):
+    """Tracking variable name (c = character, k = code, p = predecessor) at a unary position."""
+    return f"Concatenate('tot_n{kind}', {pos_expr})"
+
+
+def tracking_lines():
+    """Keystroke tracking for the editbox's ontextedited, run in order on every edit.
+
+    A typed character shows as new == old + c, a backspace as old == new + the tracked last
+    character. The callback can't branch, so each write picks its target with Select_CString
+    and sends the unwanted case to a junk variable.
+    """
+    hit_char, hit_code = "''", "''"
+    for ch in reversed(ALPHABET):
+        cond = f"EqualTo_string({NEW}, Concatenate({OLD}, {lit(ch)}))"
+        hit_char = f"Select_CString({cond}, {lit(ch)}, {hit_char})"
+        hit_code = f"Select_CString({cond}, '{ord(ch)}', {hit_code})"
+    last = f"{V}.Get({tvar('c', LEN)})"
+    del_cond = f"And(Not(StringIsEmpty({LEN})), EqualTo_string({OLD}, Concatenate({NEW}, {last})))"
+    hit = gvar("tot_nhit")
+    add = f"Not(StringIsEmpty({hit}))"
+    dele = f"Not(StringIsEmpty({gvar('tot_ndel')}))"
+    junk = "'tot_junk'"
+    return [
+        f"{V}.Set('tot_nnew', GetTextFromSelfOrAnyChildEditbox(PdxGuiWidget.Self))",
+        f"{V}.Set('tot_nhit', {hit_char})",
+        f"{V}.Set('tot_nhitk', {hit_code})",
+        f"{V}.Set('tot_ndel', Select_CString({del_cond}, 'y', ''))",
+        f"{V}.Set(Select_CString({add}, {tvar('c', NEXT)}, {junk}), {hit})",
+        f"{V}.Set(Select_CString({add}, {tvar('k', NEXT)}, {junk}), {gvar('tot_nhitk')})",
+        f"{V}.Set(Select_CString({add}, {tvar('p', NEXT)}, {junk}), {LEN})",
+        f"{V}.Set('tot_nprev', Select_CString({dele}, {V}.Get({tvar('p', LEN)}), ''))",
+        f"{V}.Clear(Select_CString({dele}, {tvar('c', LEN)}, {junk}))",
+        f"{V}.Clear(Select_CString({dele}, {tvar('k', LEN)}, {junk}))",
+        f"{V}.Clear(Select_CString({dele}, {tvar('p', LEN)}, {junk}))",
+        f"{V}.Set('tot_nlen', Select_CString({add}, {NEXT}, Select_CString({dele}, {gvar('tot_nprev')}, {LEN})))",
+        f"{V}.Set('tot_nold', Select_CString(Or({add}, {dele}), {NEW}, {OLD}))",
+    ]
+
+
+def decoded_var(kind, slot_expr, p):
+    """Decoded name variable of a slot: tot_c<slot>_<p> (character) or tot_k<slot>_<p> (code)."""
+    return f"Concatenate(Concatenate('tot_{kind}', {slot_expr}), '_{p}')"
+
+
+def decoder_lines():
+    """Reads the name pins of the slot in tot_dcol into tot_k<dec>_<p> and tot_c<dec>_<p>."""
+    t = gvar("tot_t")
+    lines = []
+    for p in range(1, NAME_LEN + 1):
+        code, char = "''", "''"
+        for ch in reversed(ALPHABET):
+            code = f"Select_CString({DEC_PIN}.IsPinnedDefaultNo('n{p}_c{ord(ch)}'), '{ord(ch)}', {code})"
+            char = f"Select_CString(EqualTo_string({t}, '{ord(ch)}'), {lit(ch)}, {char})"
+        lines.append(f"{V}.Set('tot_t', {code})")
+        lines.append(f"{V}.Set({decoded_var('c', DEC_NUM, p)}, {char})")
+        lines.append(f"{V}.Set({decoded_var('k', DEC_NUM, p)}, {t})")
+    return lines
+
+
+def slot_name(s):
+    return concat([gvar(f"tot_c{s}_{p}") for p in range(1, NAME_LEN + 1)])
+
+
+def last_name():
+    last = gvar("tot_last")
+    return concat([f"{V}.Get({decoded_var('c', last, p)})" for p in range(1, NAME_LEN + 1)])
+
+
+def action_is(action):
+    return f"{V}.HasValue('tot_action', '{action}')"
+
+
+SAVING = action_is("save")
+LOADING = action_is("load")
+DELETING = action_is("delete")
+
+
+def gate_for(state):
+    if state == "tot_clear":
+        return f"Or({SAVING}, {DELETING})"
+    if state == "tot_write" or state.startswith("tot_bits_"):
+        return SAVING
+    return LOADING
+
+
+def worker(indent, cond, state, action):
+    """A zero-size worker that runs one action when its state animation is triggered.
+
+    The worker exists only while its condition holds, instead of being hidden otherwise: a
+    one-item datamodel (DataModelFirst with a count of 1 or 0) builds it fresh when the condition
+    turns true and destroys it when it turns false. Visibility gating isn't enough, because
+    PdxGuiTriggerAllAnimations leaves the animation waiting on a hidden widget and plays it once
+    the widget becomes visible, and triggering another state doesn't cancel it.
+    Each worker also exists only during its own action (save, delete or load).
+    """
+    gate = gate_for(state)
+    full = gate if cond is None else f"And({gate}, {cond})"
+    count = f"Select_int32({full}, '(int32)1', '(int32)0')"
+    t = "\t" * indent
+    return (
+        f"{t}widget = {{\n"
+        f"{t}\tsize = {{ 0 0 }}\n"
+        f"{t}\tdatamodel = \"[DataModelFirst(GetGlobalList('tot_goods'), {count})]\"\n"
+        f"{t}\titem = {{\n"
+        f"{t}\t\twidget = {{\n"
+        f"{t}\t\t\tsize = {{ 0 0 }}\n"
+        f"{t}\t\t\tstate = {{ name = {state} on_finish = \"[{action}]\" }}\n"
+        f"{t}\t\t}}\n"
+        f"{t}\t}}\n"
+        f"{t}}}\n"
+    )
+
+
+def trigger(name):
+    return f"PdxGuiTriggerAllAnimations('{name}')"
+
+
+def state_lines(name, duration, start=(), finish=(), nxt=None):
+    """One driver state; records its name in tot_step for the debug line."""
+    lines = ["state = {", f"\tname = {name}", f"\tduration = {duration}",
+             f"\ton_start = \"[{V}.Set('tot_step', '{name}')]\""]
+    lines += [f"\ton_start = \"[{line}]\"" for line in start]
+    lines += [f"\ton_finish = \"[{line}]\"" for line in finish]
+    if nxt:
+        lines.append(f"\tnext = {nxt}")
+    lines.append("}")
+    return lines
+
+
+def chain(steps, done_name, done_start=()):
+    """Driver states for (name, duration, on_start lines, on_finish lines) steps, then a done
+    state that clears the action."""
+    lines = state_lines("_show", 0.3, nxt=steps[0][0])
+    for n, (name, duration, start, finish) in enumerate(steps):
+        nxt = steps[n + 1][0] if n + 1 < len(steps) else done_name
+        lines += state_lines(name, duration, start, finish, nxt)
+    lines += state_lines(done_name, 0.1, done_start, [f"{V}.Clear('tot_action')"])
+    return lines
+
+
+def fire(name, pass_name, duration=0.1):
+    return (name, duration, [], [trigger(pass_name)])
+
+
+def decode_step(name, slot_expr, col_expr, duration):
+    """Points the decoder at a slot and runs it. The next step sets other values only after
+    this step's duration, so the decoder reads the slot it was pointed at."""
+    return (name, duration, [f"{V}.Set('tot_dec', {slot_expr})",
+                             f"{V}.Set('tot_dcol', {col_expr})",
+                             trigger("tot_decode")], [])
+
+
+def block(out, indent, lines):
+    t = "\t" * indent
+    for line in lines:
+        out.append(f"{t}{line}\n")
+
+
+def text_line(out, indent, raw, fontsize=None, visible=None, expand=True):
+    t = "\t" * indent
+    out.append(f"{t}text_single = {{\n")
+    if expand:
+        out.append(f"{t}\tlayoutpolicy_horizontal = expanding\n")
+    if visible:
+        out.append(f"{t}\tvisible = \"[{visible}]\"\n")
+    if fontsize:
+        out.append(f"{t}\tfontsize = {fontsize}\n")
+    out.append(f"{t}\traw_text = \"{raw}\"\n")
+    out.append(f"{t}}}\n")
+
+
+def button(out, indent, label, width, enabled=None, visible=None, onclicks=()):
+    t = "\t" * indent
+    out.append(f"{t}button_regular = {{\n")
+    out.append(f"{t}\tsize = {{ {width} 28 }}\n")
+    out.append(f"{t}\ttext = \"{label}\"\n")
+    if visible:
+        out.append(f"{t}\tvisible = \"[{visible}]\"\n")
+    if enabled:
+        out.append(f"{t}\tenabled = \"[{enabled}]\"\n")
+    for line in onclicks:
+        out.append(f"{t}\tonclick = \"[{line}]\"\n")
+    out.append(f"{t}}}\n")
+
+
+def select_slot(s):
+    return [f"{V}.Set('tot_col', 'tot_slot_{s}')", f"{V}.Set('tot_slot', '{s}')",
+            f"{V}.Clear('tot_confirm')"]
+
+
+def slot_row(out, s):
+    """One list row: name, summary, and Load / Save / Delete buttons for slot s."""
+    pin = slot_pin(s)
+    saved = pinned(lit("saved"), pin)
+    name = slot_name(s)
+    title = f"{s}. [Select_CString(StringIsEmpty({name}), Select_CString({saved}, 'Unnamed', 'Empty'), {name})]"
+    count = isum([f"Select_int32({pinned(lit(f'e{i}_set'), pin)}, '(int32)1', '(int32)0')"
+                  for i in range(1, ENTRY_POSITIONS + 1)])
+    focus = (f"Select_CString({pinned(lit('mode_1'), pin)}, 'Food focus', "
+             f"Select_CString({pinned(lit('mode_2'), pin)}, 'Shortage focus', 'Profit focus'))")
+    pct = pinned(lit("cap_pct"), pin)
+    cap = saved_magnitude("cap", pin)
+
+    out.append("\t\t\t\t\thbox = {\n")
+    out.append("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    out.append("\t\t\t\t\t\tspacing = 4\n")
+    out.append("\t\t\t\t\t\tvbox = {\n")
+    out.append("\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    text_line(out, 7, title)
+    out.append("\t\t\t\t\t\t\thbox = {\n")
+    out.append("\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    out.append(f"\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
+    text_line(out, 8, f"[{focus}], [{count}] entr[Select_CString(EqualTo_int32({count}, '(int32)1'), 'y', 'ies')], ",
+              fontsize=12, expand=False)
+    # Each decoded number appears once per row; the sign and unit are separate selects.
+    text_line(out, 8, f"[{cap}|1][Select_CString({pct}, '%', ' capacity')]", fontsize=12, expand=False)
+    text_line(out, 8, f", min profit [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
+                      f"[{saved_magnitude('mp', pin)}|2]", fontsize=12,
+              visible=pinned(lit("mp_use"), pin), expand=False)
+    out.append("\t\t\t\t\t\t\t\texpand = {}\n")
+    out.append("\t\t\t\t\t\t\t}\n")
+    out.append("\t\t\t\t\t\t}\n")
+
+    clear_last = f"{V}.Clear(Select_CString({V}.HasValue('tot_last', '{s}'), 'tot_last', 'tot_junk'))"
+    confirm_save = f"{V}.HasValue('tot_confirm', 'save{s}')"
+    confirm_delete = f"{V}.HasValue('tot_confirm', 'delete{s}')"
+    button(out, 6, "Load", 60, enabled=f"And({IDLE}, {saved})",
+           onclicks=select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Clear('tot_list')",
+                                      f"{V}.Set('tot_action', 'load')"])
+    save_now = select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Set('tot_action', 'save')"]
+    # Saving over a saved slot asks once more.
+    button(out, 6, "Save", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"Not({saved})", onclicks=save_now)
+    button(out, 6, "Save", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, Not({confirm_save}))",
+           onclicks=[f"{V}.Set('tot_confirm', 'save{s}')"])
+    button(out, 6, "Overwrite?", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, {confirm_save})",
+           onclicks=save_now)
+    button(out, 6, "Delete", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=f"Not({confirm_delete})",
+           onclicks=[f"{V}.Set('tot_confirm', 'delete{s}')"])
+    button(out, 6, "Delete?", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=confirm_delete,
+           onclicks=select_slot(s) + [clear_last, f"{V}.Set('tot_action', 'delete')"])
+    out.append("\t\t\t\t\t}\n")
+
+
+def build_ui(out):
+    w = out.append
+    w("\t\t\t\t# Trade Order Templates: slots tot_slot_1 .. tot_slot_N in pin_collections.txt.\n")
+    w("\t\t\t\thbox = {\n")
+    w("\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    w("\t\t\t\t\tspacing = 6\n")
+    list_open = f"{V}.Exists('tot_list')"
+    # Opening the list also reads every slot's name, unless another action is running.
+    button(out, 5, "Show templates", 150, visible=f"Not({list_open})",
+           onclicks=[f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
+                     f"{V}.Set(Select_CString({IDLE}, 'tot_action', 'tot_junk'), 'decode')"])
+    button(out, 5, "Hide templates", 150, visible=list_open,
+           onclicks=[f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
+    last = gvar("tot_last")
+    status = (f"Select_CString({IDLE}, Select_CString(StringIsEmpty({last}), '', "
+              f"Concatenate(Concatenate(Concatenate('Last used: ', {last}), '. '), {last_name()})), "
+              f"Concatenate('Working: ', {gvar('tot_action')}))")
+    text_line(out, 5, f"[{status}]")
+    # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart.
+    button(out, 5, "Reset", 70, onclicks=[f"{V}.Clear('tot_action')"])
+    w("\t\t\t\t}\n")
+
+    w("\t\t\t\tvbox = {\n")
+    w("\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    w("\t\t\t\t\tspacing = 4\n")
+    w(f"\t\t\t\t\tvisible = \"[{list_open}]\"\n")
+    # Name editbox. Its text follows the tracked name, so clearing the tracking clears the box
+    # and a reopened view shows what the tracking holds.
+    w("\t\t\t\t\thbox = {\n")
+    w("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    w("\t\t\t\t\t\tspacing = 6\n")
+    w("\t\t\t\t\t\teditbox_single_alt = {\n")
+    w("\t\t\t\t\t\t\tname = \"tot_name_editbox\"\n")
+    w(f"\t\t\t\t\t\t\tmaxcharacters = {NAME_LEN}\n")
+    w(f"\t\t\t\t\t\t\ttext = \"[{NEW}]\"\n")
+    for line in tracking_lines():
+        w(f"\t\t\t\t\t\t\tontextedited = \"[{line}]\"\n")
+    w("\t\t\t\t\t\t\tblockoverride \"editbox_label\" { raw_text = \"Template name\" }\n")
+    w("\t\t\t\t\t\t}\n")
+    button(out, 6, "Clear", 70,
+           onclicks=["PdxClearEditBoxText(PdxGuiWidget.AccessParent.FindChild('tot_name_editbox'))"] + CLEAR_TRACKING)
+    w("\t\t\t\t\t}\n")
+    help_text = (f"Select_CString({TYPED}, Select_CString({MATCH}, 'Save will store this name.', "
+                 f"'Name not tracked (pasted or edited mid-name), press Clear and type it again.'), "
+                 f"'Type a name (letters, digits, space - _ .), then Save to a slot. With no name typed, Save keeps the old name.')")
+    text_line(out, 5, f"[{help_text}]", fontsize=12)
+    for s in range(1, SLOTS + 1):
+        slot_row(out, s)
+    text_line(out, 5, f"step: [{gvar('tot_step')}]   slot: [{SLOT_NUM}]   names read: "
+                      f"[Select_CString({DECODED}, 'yes', 'no')]", fontsize=12)
+    w("\t\t\t\t}\n")
+
+
+def build_block():
+    out = []
+    w = out.append
+    tv = TV
+    build_ui(out)
+
+    # Drivers and the name decoder sit in an ungated container: a driver whose parent turns
+    # visible in the same frame doesn't get its _show.
+    w("\t\t\t\twidget = {\n")
+    w("\t\t\t\t\tsize = { 0 0 }\n")
+
+    def driver(action, lines):
+        w("\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\tsize = { 0 0 }\n")
+        w(f"\t\t\t\t\t\tvisible = \"[{action_is(action)}]\"\n")
+        block(out, 6, lines)
+        w("\t\t\t\t\t}\n")
+
+    names_step = decode_step("tot_names", SLOT_NUM, COL, 0.1)
+    # Save: clear the slot, write the editor's state and the typed name, then the number bits
+    # from the top down (each step compares against the bits the previous steps pinned), then
+    # read the slot's name back for the list and empty the name box.
+    save_steps = [fire("tot_save_clear", "tot_clear"), fire("tot_save_write", "tot_write")]
+    save_steps += [fire(f"tot_save_bits_{lo}", f"tot_bits_{lo}") for lo in BIT_STEPS]
+    save_steps += [names_step]
+    driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING))
+
+    driver("delete", chain([fire("tot_delete_clear", "tot_clear"), names_step], "tot_delete_done"))
+
+    driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
+                            for s in range(1, SLOTS + 1)],
+                           "tot_decode_done", [f"{V}.Set('tot_decoded', 'yes')"]))
+
+    # Load: reset the editor, set focus and markets, add entries one position at a time, then
+    # capacity and min profit. The mode switches come before the values, so a switch that
+    # converts or resets a value can't undo it; setting the min profit is followed by a second
+    # use check in case it switches min profit on.
+    steps = [fire("tot_load_reset", "tot_reset")]
+    # Removes the first entry per round; one removal per frame keeps the datamodel stable.
+    steps += [fire(f"tot_load_remove_{r}", "tot_remove", 0.05) for r in range(1, REMOVE_ROUNDS + 1)]
+    steps += [fire("tot_load_markets", "tot_markets"),
+              fire("tot_load_markets_final", "tot_markets_final")]
+    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}") for i in range(1, ENTRY_POSITIONS + 1)]
+    steps += [fire("tot_load_capacity_mode", "tot_cap_mode"),
+              fire("tot_load_capacity", "tot_cap_value"),
+              fire("tot_load_min_profit_use", "tot_mp_use"),
+              fire("tot_load_min_profit", "tot_mp_value"),
+              fire("tot_load_min_profit_recheck", "tot_mp_use")]
+    driver("load", chain(steps, "tot_load_done"))
+
+    # Name decoder, run once per slot by the decode steps.
+    w("\t\t\t\t\twidget = {\n")
+    w("\t\t\t\t\t\tsize = { 0 0 }\n")
+    w("\t\t\t\t\t\tstate = {\n")
+    w("\t\t\t\t\t\t\tname = tot_decode\n")
+    for line in decoder_lines():
+        w(f"\t\t\t\t\t\t\ton_finish = \"[{line}]\"\n")
+    w("\t\t\t\t\t\t}\n")
+    w("\t\t\t\t\t}\n")
+    w("\t\t\t\t}\n")
+
+    # Workers exist only while a save, delete or load runs, so the per-goods widgets don't sit
+    # in the view. They only act on animations the drivers fire at least 0.3s later.
+    w("\t\t\t\twidget = {\n")
+    w("\t\t\t\t\tsize = { 0 0 }\n")
+    w(f"\t\t\t\t\tvisible = \"[Or({SAVING}, Or({LOADING}, {DELETING}))]\"\n")
+
+    # Fixed keys: focus, market mode (any/groups/custom), group flags, capacity mode, min profit
+    # use and sign, number bits, entry markers, saved marker.
+    fixed_keys = ["saved", "mode_1", "mode_2", "cap_pct", "mp_use", "mp_neg"]
+    for d, _ in DIRECTIONS:
+        fixed_keys += [f"{d}_any", f"{d}_groups", f"{d}_custom"] + [f"{d}_{g}" for g, _ in MARKET_GROUPS]
+    for name, _ in NUMBERS:
+        fixed_keys += [f"{name}_b{k}" for k in range(NUM_BITS)]
+    fixed_keys += [f"e{i}_set" for i in range(1, ENTRY_POSITIONS + 1)]
+    for key in fixed_keys:
+        out.append(worker(5, pinned(lit(key)), "tot_clear", f"{SLOT}.Unpin({lit(key)})"))
+
+    # Name: a delete always clears the stored name; a save replaces it only when a name is typed.
+    for p in range(1, NAME_LEN + 1):
+        code = f"{V}.Get({decoded_var('k', SLOT_NUM, p)})"
+        out.append(worker(5, f"And(Or({DELETING}, {TYPED}), Not(StringIsEmpty({code})))", "tot_clear",
+                          f"{SLOT}.Unpin(Concatenate('n{p}_c', {code}))"))
+        typed = gvar("tot_nk" + "x" * p)
+        out.append(worker(5, f"And({TYPED}, {V}.Exists('tot_nk{'x' * p}'))", "tot_write",
+                          f"{SLOT}.Pin(Concatenate('n{p}_c', {typed}))"))
+
+    out.append(worker(5, SAVING, "tot_write", f"{SLOT}.Pin('saved')"))
+    out.append(worker(5, "EqualTo_int32(TradeOrderLateralView.GetMode, '(int32)1')", "tot_write", f"{SLOT}.Pin('mode_1')"))
+    out.append(worker(5, "EqualTo_int32(TradeOrderLateralView.GetMode, '(int32)2')", "tot_write", f"{SLOT}.Pin('mode_2')"))
+    for d, dn in DIRECTIONS:
+        out.append(worker(5, f"{tv}.GetAny{dn}Market", "tot_write", f"{SLOT}.Pin('{d}_any')"))
+        out.append(worker(5, f"{tv}.Get{dn}MarketGroupsActive", "tot_write", f"{SLOT}.Pin('{d}_groups')"))
+        out.append(worker(5, f"{tv}.Get{dn}CustomMarketSelection", "tot_write", f"{SLOT}.Pin('{d}_custom')"))
+        for g, gn in MARKET_GROUPS:
+            out.append(worker(5, f"{tv}.Get{dn}MarketGroup{gn}", "tot_write", f"{SLOT}.Pin('{d}_{g}')"))
+    out.append(worker(5, f"{tv}.GetIsPercentage", "tot_write", f"{SLOT}.Pin('cap_pct')"))
+    out.append(worker(5, f"{tv}.GetUseMinProfit", "tot_write", f"{SLOT}.Pin('mp_use')"))
+    out.append(worker(5, f"LessThan_float({tv}.GetMinProfit, {flt(0)})", "tot_write", f"{SLOT}.Pin('mp_neg')"))
+    for lo in BIT_STEPS:
+        for name, source in NUMBERS:
+            for k, cond in bit_conditions(name, source, lo).items():
+                out.append(worker(5, cond, f"tot_bits_{lo}", f"{SLOT}.Pin({bit_key(name, k)})"))
+
+    # Load: capacity mode and min profit use toggle only when they differ from the slot.
+    out.append(worker(5, xor(f"{tv}.GetIsPercentage", pinned(lit('cap_pct'))), "tot_cap_mode", f"{tv}.TogglePercentage"))
+    out.append(worker(5, None, "tot_cap_value", f"{tv}.SetAllocatedValue({saved_magnitude('cap')})"))
+    out.append(worker(5, xor(f"{tv}.GetUseMinProfit", pinned(lit('mp_use'))), "tot_mp_use", f"{tv}.ToggleUseMinProfit"))
+    out.append(worker(5, None, "tot_mp_value", f"{tv}.SetMinProfit({saved_min_profit()})"))
+
+    # Load: focus in one call; Any Market as the baseline, then toggle each group that differs.
+    mode = (f"Select_int32({pinned(lit('mode_1'))}, '(int32)1', "
+            f"Select_int32({pinned(lit('mode_2'))}, '(int32)2', '(int32)0'))")
+    out.append(worker(5, None, "tot_reset", f"{tv}.SetMode({mode})"))
+    for d, dn in DIRECTIONS:
+        out.append(worker(5, None, "tot_reset", f"{tv}.SetAny{dn}Market('(bool)yes')"))
+        for g, gn in MARKET_GROUPS:
+            out.append(worker(5, xor(f"{tv}.Get{dn}MarketGroup{gn}", pinned(lit(f'{d}_{g}'))),
+                              "tot_markets", f"{tv}.Toggle{dn}MarketGroup{gn}"))
+        out.append(worker(5, pinned(lit(f"{d}_custom")), "tot_markets_final", f"{tv}.Set{dn}CustomMarketSelection"))
+        out.append(worker(5, pinned(lit(f"{d}_any")), "tot_markets_final", f"{tv}.SetAny{dn}Market('(bool)yes')"))
+
+    # Load reset: remove the editor's first entry each removal round.
+    w("\t\t\t\t\twidget = {\n")
+    w("\t\t\t\t\t\tsize = { 0 0 }\n")
+    w(f"\t\t\t\t\t\tdatamodel = \"[DataModelFirst({tv}.GetGoodsEntries, '(int32)1')]\"\n")
+    w("\t\t\t\t\t\titem = {\n")
+    out.append(worker(7, None, "tot_remove", f"{E}.Remove"))
+    w("\t\t\t\t\t\t}\n")
+    w("\t\t\t\t\t}\n")
+
+    for i in range(1, ENTRY_POSITIONS + 1):
+        p = f"e{i}_"
+        # Clear and load: fixed any-entry keys at this position.
+        for key, _, add in ANY_KINDS:
+            out.append(worker(5, pinned(lit(p + key)), "tot_clear", f"{SLOT}.Unpin({lit(p + key)})"))
+            out.append(worker(5, pinned(lit(p + key)), f"tot_add_{i}", f"{tv}.{add}"))
+        # Clear and load: specific goods at this position, from the script goods list.
+        w("\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\tsize = { 0 0 }\n")
+        w("\t\t\t\t\t\tdatamodel = \"[GetGlobalList('tot_goods')]\"\n")
+        w("\t\t\t\t\t\titem = {\n")
+        w("\t\t\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\t\t\tsize = { 0 0 }\n")
+        w("\t\t\t\t\t\t\t\tdatacontext = \"[Scope.GetGoods]\"\n")
+        for key, _, add in SPECIFIC_KINDS:
+            k = f"Concatenate('{p}{key}_', Goods.GetKey)"
+            out.append(worker(8, pinned(k), "tot_clear", f"{SLOT}.Unpin({k})"))
+            out.append(worker(8, pinned(k), f"tot_add_{i}", f"{tv}.{add}(Goods.Self)"))
+        w("\t\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t}\n")
+        # Write: the editor's entry at this position, plus a marker for the list's entry count.
+        w("\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\tsize = { 0 0 }\n")
+        w(f"\t\t\t\t\t\tdatamodel = \"[DataModelSubSpan({tv}.GetGoodsEntries, '(int32){i - 1}', '(int32)1')]\"\n")
+        w("\t\t\t\t\t\titem = {\n")
+        w("\t\t\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\t\t\tsize = { 0 0 }\n")
+        out.append(worker(8, None, "tot_write", f"{SLOT}.Pin('{p}set')"))
+        for key, cond, _ in ANY_KINDS:
+            out.append(worker(8, cond, "tot_write", f"{SLOT}.Pin({lit(p + key)})"))
+        for key, cond, _ in SPECIFIC_KINDS:
+            out.append(worker(8, cond, "tot_write", f"{SLOT}.Pin(Concatenate('{p}{key}_', {E}.GetGoods.GetKey))"))
+        w("\t\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t}\n")
+
+    w("\t\t\t\t}\n")
+    return "".join(out)
+
+
+def main():
+    src, dst = sys.argv[1], sys.argv[2]
+    with open(src, encoding="utf-8-sig") as f:
+        text = f.read()
+    if text.count(ANCHOR) != 1:
+        sys.exit(f"anchor found {text.count(ANCHOR)} times, expected 1")
+    block = build_block()
+    # A string literal starting with '(' is read as a type cast ('(float)1'), and any other
+    # type name fails the whole expression, so only real casts may start with it.
+    bad = sorted(set(re.findall(r"'\((?!float\)|int32\)|bool\))[^']*'", block)))
+    if bad:
+        sys.exit(f"string literals that would be read as casts: {bad}")
+    text = text.replace(ANCHOR, ANCHOR + "\n" + block, 1)
+    header = ("# Vanilla trade_order_lateral_view.gui plus the Trade Order Templates section.\n"
+              "# Generated by tools/generate_trade_order_gui.py; edit the generator, not this file.\n")
+    with open(dst, "w", encoding="utf-8-sig", newline="\n") as f:
+        f.write(header + text)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,18 @@
+﻿# Build the goods list for new games and for loaded saves, including saves started without the mod.
+on_game_start_after_lobby = {
+	on_actions = {
+		tot_on_init_lobby
+	}
+}
+
+on_game_load_after_lobby = {
+	on_actions = {
+		tot_on_init_lobby
+	}
+}
+
+tot_on_init_lobby = {
+	effect = {
+		tot_populate_goods = {}
+	}
+}
