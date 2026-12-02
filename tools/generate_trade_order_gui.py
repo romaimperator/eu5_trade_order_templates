@@ -8,7 +8,7 @@ once and act on the selected slot, whose collection name the row buttons put in 
 
 Names are typed into an editbox and tracked keystroke by keystroke (the GUI can't split a
 string), then stored per position as n<position>_c<character code> pins. Opening the list decodes
-every slot's name into GUI variables once, so the rows only concatenate variables.
+every slot's name into one GUI variable per slot, so the rows only read a variable.
 
 The section's text is in main_menu/localization/english/trade_order_templates_l_english.yml.
 
@@ -197,9 +197,11 @@ NEXT = f"Concatenate({LEN}, 'x')"
 REBUILT = concat([gvar("tot_nc" + "x" * p) for p in range(1, NAME_LEN + 1)])
 TYPED = f"Not(StringIsEmpty({NEW}))"
 MATCH = f"EqualTo_string({REBUILT}, {NEW})"
-CAN_SAVE = f"And({DECODED}, Or(Not({TYPED}), {MATCH}))"
+# MATCH, worked out once per keystroke at the end of the tracking.
+NAME_OK = f"{V}.HasValue('tot_nok', 'y')"
+CAN_SAVE = f"And({DECODED}, Or(Not({TYPED}), {NAME_OK}))"
 TRACKING_VARS = ["tot_nnew", "tot_nold", "tot_nlen", "tot_nhit", "tot_nhitk",
-                 "tot_ndel", "tot_nprev"]
+                 "tot_ndel", "tot_nprev", "tot_nok"]
 TRACKING_VARS += [f"tot_n{kind}" + "x" * p for p in range(1, NAME_LEN + 1) for kind in "ckp"]
 CLEAR_TRACKING = [f"{V}.Clear('{name}')" for name in TRACKING_VARS]
 
@@ -241,36 +243,45 @@ def tracking_lines():
         f"{V}.Clear(Select_CString({dele}, {tvar('p', LEN)}, {junk}))",
         f"{V}.Set('tot_nlen', Select_CString({add}, {NEXT}, Select_CString({dele}, {gvar('tot_nprev')}, {LEN})))",
         f"{V}.Set('tot_nold', Select_CString(Or({add}, {dele}), {NEW}, {OLD}))",
+        f"{V}.Set('tot_nok', Select_CString({MATCH}, 'y', ''))",
     ]
 
 
-def decoded_var(kind, slot_expr, p):
-    """Decoded name variable of a slot: tot_c<slot>_<p> (character) or tot_k<slot>_<p> (code)."""
-    return f"Concatenate(Concatenate('tot_{kind}', {slot_expr}), '_{p}')"
+def code_var(slot_expr, p):
+    """Decoded character code at position p of a slot's name: tot_k<slot>_<p>."""
+    return f"Concatenate(Concatenate('tot_k', {slot_expr}), '_{p}')"
+
+
+def name_var(slot_expr):
+    """Decoded name of a slot: tot_name_<slot>."""
+    return f"Concatenate('tot_name_', {slot_expr})"
 
 
 def decoder_lines():
-    """Reads the name pins of the slot in tot_dcol into tot_k<dec>_<p> and tot_c<dec>_<p>."""
+    """Reads the name pins of the slot in tot_dcol: each position's character code into
+    tot_k<dec>_<p>, for the save and delete to clear, and the name into tot_name_<dec>. A table
+    of tot_ch<code> variables turns codes back into characters."""
     t = gvar("tot_t")
-    lines = []
+    name = gvar("tot_nm")
+    lines = [f"{V}.Set('tot_ch{ord(ch)}', {lit(ch)})" for ch in ALPHABET]
+    lines.append(f"{V}.Clear('tot_nm')")
     for p in range(1, NAME_LEN + 1):
-        code, char = "''", "''"
+        code = "''"
         for ch in reversed(ALPHABET):
             code = f"Select_CString({DEC_PIN}.IsPinnedDefaultNo('n{p}_c{ord(ch)}'), '{ord(ch)}', {code})"
-            char = f"Select_CString(EqualTo_string({t}, '{ord(ch)}'), {lit(ch)}, {char})"
         lines.append(f"{V}.Set('tot_t', {code})")
-        lines.append(f"{V}.Set({decoded_var('c', DEC_NUM, p)}, {char})")
-        lines.append(f"{V}.Set({decoded_var('k', DEC_NUM, p)}, {t})")
+        lines.append(f"{V}.Set({code_var(DEC_NUM, p)}, {t})")
+        lines.append(f"{V}.Set('tot_nm', Concatenate({name}, {V}.Get(Concatenate('tot_ch', {t}))))")
+    lines.append(f"{V}.Set({name_var(DEC_NUM)}, {name})")
     return lines
 
 
 def slot_name(s):
-    return concat([gvar(f"tot_c{s}_{p}") for p in range(1, NAME_LEN + 1)])
+    return gvar(f"tot_name_{s}")
 
 
 def last_name():
-    last = gvar("tot_last")
-    return concat([f"{V}.Get({decoded_var('c', last, p)})" for p in range(1, NAME_LEN + 1)])
+    return f"{V}.Get({name_var(gvar('tot_last'))})"
 
 
 def loc(key):
@@ -303,23 +314,14 @@ def worker(indent, cond, state, action):
     PdxGuiTriggerAllAnimations leaves the animation waiting on a hidden widget and plays it once
     the widget becomes visible, and triggering another state doesn't cancel it.
     Each worker also exists only during its own action (save, delete or load).
+    One line per worker keeps the file smaller.
     """
     gate = gate_for(state)
     full = gate if cond is None else f"And({gate}, {cond})"
     count = f"Select_int32({full}, '(int32)1', '(int32)0')"
     t = "\t" * indent
-    return (
-        f"{t}widget = {{\n"
-        f"{t}\tsize = {{ 0 0 }}\n"
-        f"{t}\tdatamodel = \"[DataModelFirst(GetGlobalList('tot_goods'), {count})]\"\n"
-        f"{t}\titem = {{\n"
-        f"{t}\t\twidget = {{\n"
-        f"{t}\t\t\tsize = {{ 0 0 }}\n"
-        f"{t}\t\t\tstate = {{ name = {state} on_finish = \"[{action}]\" }}\n"
-        f"{t}\t\t}}\n"
-        f"{t}\t}}\n"
-        f"{t}}}\n"
-    )
+    return (f"{t}widget = {{ size = {{ 0 0 }} datamodel = \"[DataModelFirst(GetGlobalList('tot_goods'), {count})]\" "
+            f"item = {{ widget = {{ size = {{ 0 0 }} state = {{ name = {state} on_finish = \"[{action}]\" }} }} }} }}\n")
 
 
 def trigger(name):
@@ -498,7 +500,7 @@ def build_ui(out):
     button(out, 6, "TOT_CLEAR", 70,
            onclicks=["PdxClearEditBoxText(PdxGuiWidget.AccessParent.FindChild('tot_name_editbox'))"] + CLEAR_TRACKING)
     w("\t\t\t\t\t}\n")
-    help_text = (f"Localize(Select_CString({TYPED}, Select_CString({MATCH}, 'TOT_HELP_NAME_OK', "
+    help_text = (f"Localize(Select_CString({TYPED}, Select_CString({NAME_OK}, 'TOT_HELP_NAME_OK', "
                  f"'TOT_HELP_NAME_LOST'), 'TOT_HELP'))")
     text_line(out, 5, f"[{help_text}]", fontsize=12)
     for s in range(1, SLOTS + 1):
@@ -586,7 +588,7 @@ def build_block():
 
     # Name: a delete always clears the stored name; a save replaces it only when a name is typed.
     for p in range(1, NAME_LEN + 1):
-        code = f"{V}.Get({decoded_var('k', SLOT_NUM, p)})"
+        code = f"{V}.Get({code_var(SLOT_NUM, p)})"
         out.append(worker(5, f"And(Or({DELETING}, {TYPED}), Not(StringIsEmpty({code})))", "tot_clear",
                           f"{SLOT}.Unpin(Concatenate('n{p}_c', {code}))"))
         typed = gvar("tot_nk" + "x" * p)

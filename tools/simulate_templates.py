@@ -219,9 +219,10 @@ def run_line(line):
 
 BLOCK = g.build_block()
 WORKER = re.compile(
-    r"datamodel = \"\[DataModelFirst\(GetGlobalList\('tot_goods'\), Select_int32\((.*?), '\(int32\)1', '\(int32\)0'\)\)\]\"\n"
-    r"\s*item = \{\n\s*widget = \{\n\s*size = \{ 0 0 \}\n\s*state = \{ name = (\w+) on_finish = \"\[(.*?)\]\" \}")
+    r"datamodel = \"\[DataModelFirst\(GetGlobalList\('tot_goods'\), Select_int32\((.*?), '\(int32\)1', '\(int32\)0'\)\)\]\" "
+    r"item = \{ widget = \{ size = \{ 0 0 \} state = \{ name = (\w+) on_finish = \"\[(.*?)\]\" \} \} \} \}\n")
 WORKERS = WORKER.findall(BLOCK)
+assert len(WORKERS) == BLOCK.count("DataModelFirst(GetGlobalList('tot_goods')"), "unparsed workers"
 SKIPPED = set()
 
 
@@ -241,7 +242,7 @@ def driver_states(action):
 DRIVERS = {a: driver_states(a) for a in ("save", "load", "delete", "decode")}
 DECODER = re.findall(r'on_finish = "\[(.*)\]"',
                      re.search(r"name = tot_decode\n((?:\t*on_finish = .*\n)+)", BLOCK).group(1))
-assert len(DECODER) == 3 * g.NAME_LEN
+assert len(DECODER) == len(g.ALPHABET) + 3 * g.NAME_LEN + 2
 
 
 def run_trigger(name):
@@ -440,7 +441,8 @@ def scenario():
     type_text("Food Nort")
     type_text("hh")
     backspace()
-    check(S["vars"]["tot_nnew"] == "Food North" and ev(parse(g.MATCH)), "typed name tracked with backspace")
+    check(S["vars"]["tot_nnew"] == "Food North" and ev(parse(g.MATCH)) and ev(parse(g.NAME_OK)),
+          "typed name tracked with backspace")
     check(help_text() == "Save will store this name.", "help line: " + help_text())
     v.update(GetMode=1, entries=3, GetIsPercentage=True, GetAllocatedValue=f32(37.5),
              GetUseMinProfit=True, GetMinProfit=f32(-1.25))
