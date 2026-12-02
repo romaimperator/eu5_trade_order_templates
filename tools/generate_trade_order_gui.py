@@ -10,6 +10,8 @@ Names are typed into an editbox and tracked keystroke by keystroke (the GUI can'
 string), then stored per position as n<position>_c<character code> pins. Opening the list decodes
 every slot's name into GUI variables once, so the rows only concatenate variables.
 
+The section's text is in main_menu/localization/english/trade_order_templates_l_english.yml.
+
 Usage: python3 tools/generate_trade_order_gui.py <vanilla trade_order_lateral_view.gui> in_game/gui/trade_order_lateral_view.gui
 
 Rerun it against the new vanilla file after each game patch: the mod replaces the whole file.
@@ -271,6 +273,10 @@ def last_name():
     return concat([f"{V}.Get({decoded_var('c', last, p)})" for p in range(1, NAME_LEN + 1)])
 
 
+def loc(key):
+    return f"Localize('{key}')"
+
+
 def action_is(action):
     return f"{V}.HasValue('tot_action', '{action}')"
 
@@ -374,11 +380,12 @@ def text_line(out, indent, raw, fontsize=None, visible=None, expand=True):
     out.append(f"{t}}}\n")
 
 
-def button(out, indent, label, width, enabled=None, visible=None, onclicks=()):
+def button(out, indent, key, width, enabled=None, visible=None, onclicks=()):
+    """A button labelled with the localization key's text."""
     t = "\t" * indent
     out.append(f"{t}button_regular = {{\n")
     out.append(f"{t}\tsize = {{ {width} 28 }}\n")
-    out.append(f"{t}\ttext = \"{label}\"\n")
+    out.append(f"{t}\ttext = \"{key}\"\n")
     if visible:
         out.append(f"{t}\tvisible = \"[{visible}]\"\n")
     if enabled:
@@ -398,11 +405,12 @@ def slot_row(out, s):
     pin = slot_pin(s)
     saved = pinned(lit("saved"), pin)
     name = slot_name(s)
-    title = f"{s}. [Select_CString(StringIsEmpty({name}), Select_CString({saved}, 'Unnamed', 'Empty'), {name})]"
+    title = (f"{s}. [Select_CString(StringIsEmpty({name}), "
+             f"SelectLocalization({saved}, 'TOT_UNNAMED', 'TOT_EMPTY'), {name})]")
     count = isum([f"Select_int32({pinned(lit(f'e{i}_set'), pin)}, '(int32)1', '(int32)0')"
                   for i in range(1, ENTRY_POSITIONS + 1)])
-    focus = (f"Select_CString({pinned(lit('mode_1'), pin)}, 'Food focus', "
-             f"Select_CString({pinned(lit('mode_2'), pin)}, 'Shortage focus', 'Profit focus'))")
+    focus = (f"Localize(Select_CString({pinned(lit('mode_1'), pin)}, 'TOT_FOCUS_FOOD', "
+             f"Select_CString({pinned(lit('mode_2'), pin)}, 'TOT_FOCUS_SHORTAGE', 'TOT_FOCUS_PROFIT')))")
     pct = pinned(lit("cap_pct"), pin)
     cap = saved_magnitude("cap", pin)
 
@@ -415,11 +423,12 @@ def slot_row(out, s):
     out.append("\t\t\t\t\t\t\thbox = {\n")
     out.append("\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
     out.append(f"\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
-    text_line(out, 8, f"[{focus}], [{count}] entr[Select_CString(EqualTo_int32({count}, '(int32)1'), 'y', 'ies')], ",
-              fontsize=12, expand=False)
+    entries = f"SelectLocalization(EqualTo_int32({count}, '(int32)1'), 'TOT_ENTRY', 'TOT_ENTRIES')"
+    text_line(out, 8, f"[{focus}], [{count}] [{entries}], ", fontsize=12, expand=False)
     # Each decoded number appears once per row; the sign and unit are separate selects.
-    text_line(out, 8, f"[{cap}|1][Select_CString({pct}, '%', ' capacity')]", fontsize=12, expand=False)
-    text_line(out, 8, f", min profit [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
+    text_line(out, 8, f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]",
+              fontsize=12, expand=False)
+    text_line(out, 8, f", [{loc('TOT_MIN_PROFIT')}] [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
                       f"[{saved_magnitude('mp', pin)}|2]", fontsize=12,
               visible=pinned(lit("mp_use"), pin), expand=False)
     out.append("\t\t\t\t\t\t\t\texpand = {}\n")
@@ -429,19 +438,19 @@ def slot_row(out, s):
     clear_last = f"{V}.Clear(Select_CString({V}.HasValue('tot_last', '{s}'), 'tot_last', 'tot_junk'))"
     confirm_save = f"{V}.HasValue('tot_confirm', 'save{s}')"
     confirm_delete = f"{V}.HasValue('tot_confirm', 'delete{s}')"
-    button(out, 6, "Load", 60, enabled=f"And({IDLE}, {saved})",
+    button(out, 6, "TOT_LOAD", 60, enabled=f"And({IDLE}, {saved})",
            onclicks=select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Clear('tot_list')",
                                       f"{V}.Set('tot_action', 'load')"])
     save_now = select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Set('tot_action', 'save')"]
     # Saving over a saved slot asks once more.
-    button(out, 6, "Save", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"Not({saved})", onclicks=save_now)
-    button(out, 6, "Save", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, Not({confirm_save}))",
+    button(out, 6, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"Not({saved})", onclicks=save_now)
+    button(out, 6, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, Not({confirm_save}))",
            onclicks=[f"{V}.Set('tot_confirm', 'save{s}')"])
-    button(out, 6, "Overwrite?", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, {confirm_save})",
+    button(out, 6, "TOT_OVERWRITE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, {confirm_save})",
            onclicks=save_now)
-    button(out, 6, "Delete", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=f"Not({confirm_delete})",
+    button(out, 6, "TOT_DELETE", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=f"Not({confirm_delete})",
            onclicks=[f"{V}.Set('tot_confirm', 'delete{s}')"])
-    button(out, 6, "Delete?", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=confirm_delete,
+    button(out, 6, "TOT_DELETE_CONFIRM", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=confirm_delete,
            onclicks=select_slot(s) + [clear_last, f"{V}.Set('tot_action', 'delete')"])
     out.append("\t\t\t\t\t}\n")
 
@@ -454,18 +463,20 @@ def build_ui(out):
     w("\t\t\t\t\tspacing = 6\n")
     list_open = f"{V}.Exists('tot_list')"
     # Opening the list also reads every slot's name, unless another action is running.
-    button(out, 5, "Show templates", 150, visible=f"Not({list_open})",
+    button(out, 5, "TOT_SHOW_TEMPLATES", 150, visible=f"Not({list_open})",
            onclicks=[f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
                      f"{V}.Set(Select_CString({IDLE}, 'tot_action', 'tot_junk'), 'decode')"])
-    button(out, 5, "Hide templates", 150, visible=list_open,
+    button(out, 5, "TOT_HIDE_TEMPLATES", 150, visible=list_open,
            onclicks=[f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
     last = gvar("tot_last")
+    working = (f"Select_CString({SAVING}, 'TOT_WORKING_SAVE', Select_CString({LOADING}, 'TOT_WORKING_LOAD', "
+               f"Select_CString({DELETING}, 'TOT_WORKING_DELETE', 'TOT_WORKING_DECODE')))")
     status = (f"Select_CString({IDLE}, Select_CString(StringIsEmpty({last}), '', "
-              f"Concatenate(Concatenate(Concatenate('Last used: ', {last}), '. '), {last_name()})), "
-              f"Concatenate('Working: ', {gvar('tot_action')}))")
+              f"Concatenate(Concatenate(Concatenate(Concatenate({loc('TOT_LAST_USED')}, ' '), {last}), '. '), "
+              f"{last_name()})), Localize({working}))")
     text_line(out, 5, f"[{status}]")
     # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart.
-    button(out, 5, "Reset", 70, onclicks=[f"{V}.Clear('tot_action')"])
+    button(out, 5, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')"])
     w("\t\t\t\t}\n")
 
     w("\t\t\t\tvbox = {\n")
@@ -483,14 +494,13 @@ def build_ui(out):
     w(f"\t\t\t\t\t\t\ttext = \"[{NEW}]\"\n")
     for line in tracking_lines():
         w(f"\t\t\t\t\t\t\tontextedited = \"[{line}]\"\n")
-    w("\t\t\t\t\t\t\tblockoverride \"editbox_label\" { raw_text = \"Template name\" }\n")
+    w("\t\t\t\t\t\t\tblockoverride \"editbox_label\" { text = \"TOT_NAME_LABEL\" }\n")
     w("\t\t\t\t\t\t}\n")
-    button(out, 6, "Clear", 70,
+    button(out, 6, "TOT_CLEAR", 70,
            onclicks=["PdxClearEditBoxText(PdxGuiWidget.AccessParent.FindChild('tot_name_editbox'))"] + CLEAR_TRACKING)
     w("\t\t\t\t\t}\n")
-    help_text = (f"Select_CString({TYPED}, Select_CString({MATCH}, 'Save will store this name.', "
-                 f"'Name not tracked (pasted or edited mid-name), press Clear and type it again.'), "
-                 f"'Type a name (letters, digits, space - _ .), then Save to a slot. With no name typed, Save keeps the old name.')")
+    help_text = (f"Localize(Select_CString({TYPED}, Select_CString({MATCH}, 'TOT_HELP_NAME_OK', "
+                 f"'TOT_HELP_NAME_LOST'), 'TOT_HELP'))")
     text_line(out, 5, f"[{help_text}]", fontsize=12)
     for s in range(1, SLOTS + 1):
         slot_row(out, s)

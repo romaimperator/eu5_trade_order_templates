@@ -51,6 +51,8 @@ The generator also fixes one vanilla line: the editing card's tooltip took its m
 edited order, which a new order doesn't have, and flooded `error.log` on hover. It now uses the
 editor's market. If a patch changes that line, the generator stops and says so.
 
+The section's text is in `main_menu/localization/english/trade_order_templates_l_english.yml`.
+
 The goods list the editor uses (`tot_goods`) is built by `tot_on_init_lobby` on game start and on
 every load, so it also works in saves started without the mod.
 

@@ -4,7 +4,8 @@ generate_trade_order_gui.py builds, without the game.
 It parses the generated workers, driver chains, name decoder, buttons and row texts, and runs
 them against a simulated editor, pin collections and GUI variables, using float32 arithmetic
 like the game. It covers names (typing, backspace, paste), the 10 slots, Save / Overwrite? /
-Load / Delete?, the row summaries and header, and capacity / min profit round trips.
+Load / Delete?, the row summaries and header, and capacity / min profit round trips. Texts come
+from the English localization file, and every key the section uses must be in it.
 
 It doesn't cover goods entries or markets: their workers need the editor's entry list and
 market data, so they are skipped (listed at the end). Those were verified in-game.
@@ -84,6 +85,30 @@ class Unsupported(Exception):
     pass
 
 
+LOC_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "main_menu",
+                        "localization", "english", "trade_order_templates_l_english.yml")
+
+
+def read_loc(path):
+    with open(path, encoding="utf-8-sig") as f:
+        lines = f.read().splitlines()
+    assert lines[0] == "l_english:", lines[0]
+    loc = {}
+    for line in lines[1:]:
+        if line.strip() and not line.lstrip().startswith("#"):
+            m = re.fullmatch(r' (\w+):\d* "(.*)"', line)
+            assert m, f"bad localization line: {line!r}"
+            loc[m.group(1)] = m.group(2)
+    return loc
+
+
+LOC = read_loc(LOC_FILE)
+
+
+def localize(key):
+    return LOC.get(key, f"<missing {key}>")
+
+
 def literal(v):
     m = re.match(r"\((float|int32|bool)\)(.*)", v)
     if not m:
@@ -118,6 +143,7 @@ GLOBALS = {
     "EqualTo_int32": lambda x, y: x == y, "Select_int32": lambda c, x, y: x if c else y,
     "Add_int32": lambda x, y: x + y,
     "Select_CString": lambda c, x, y: x if c else y, "Concatenate": lambda x, y: x + y,
+    "Localize": localize, "SelectLocalization": lambda c, x, y: localize(x if c else y),
     "EqualTo_string": lambda x, y: x == y, "StringIsEmpty": lambda x: x == "",
     "Pin": lambda c: ("pin", c),
     "GetTextFromSelfOrAnyChildEditbox": lambda w: S["editbox"],
@@ -299,7 +325,7 @@ def buttons(text):
     out = []
     for m in BUTTON.finditer(text):
         props = re.findall(r'\t(visible|enabled|onclick) = "\[(.*)\]"', m.group(3))
-        out.append(dict(label=m.group(2), **{k: [v for p, v in props if p == k]
+        out.append(dict(label=localize(m.group(2)), **{k: [v for p, v in props if p == k]
                                              for k in ("visible", "enabled", "onclick")}))
     return out
 
@@ -360,7 +386,7 @@ def row_text(s):
     return parts[0] + (("  |  " + "".join(parts[1:])) if saved else "")
 
 
-HEADER_TEXTS = re.findall(r'raw_text = "(.*)"', HEADER)  # status, editbox placeholder, help line
+HEADER_TEXTS = re.findall(r'raw_text = "(.*)"', HEADER)  # status, help line
 
 
 def header_text():
@@ -368,7 +394,7 @@ def header_text():
 
 
 def help_text():
-    return render(HEADER_TEXTS[2])
+    return render(HEADER_TEXTS[1])
 
 
 def yes_keys(s):
@@ -385,6 +411,12 @@ def check(cond, msg):
     print(("ok   " if cond else "FAIL ") + msg)
     if not cond:
         FAILS += 1
+
+
+def localization():
+    used = set(re.findall(r'text = "(\w+)"', BLOCK)) | set(re.findall(r"'(TOT_\w+)'", BLOCK))
+    check(used <= set(LOC), f"localization has every key: missing {sorted(used - set(LOC))}")
+    check(set(LOC) <= used, f"every localization key is used: unused {sorted(set(LOC) - used)}")
 
 
 def scenario():
@@ -505,6 +537,7 @@ def number_round_trips(count=150):
 
 
 if __name__ == "__main__":
+    localization()
     scenario()
     number_round_trips()
     print(f"\n{FAILS} failed. Not simulated (entries and markets): {', '.join(sorted(SKIPPED))}")
