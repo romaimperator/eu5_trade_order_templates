@@ -26,6 +26,8 @@ ENTRY_POSITIONS = 8
 # once per direction plus the Any entries, 157 with the 75 vanilla goods, so 200 leaves room for
 # goods from other mods. Each call removes the first entry; calls on an empty editor do nothing.
 MAX_ENTRIES = 200
+# Load step length in seconds; see the load chain in build_block.
+LOAD_STEP = 0.05
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
 # Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
 # order doesn't have yet, so hovering the card of a new order floods error.log with "No context
@@ -555,17 +557,21 @@ def build_block():
     # capacity and min profit. The mode switches come before the values, so a switch that
     # converts or resets a value can't undo it; setting the min profit is followed by a second
     # use check in case it switches min profit on.
-    steps = [fire("tot_load_reset", "tot_reset")]
+    # A step's trigger runs on a later frame, during the next step. Most load steps only need the
+    # previous step's action to have run, so they take LOAD_STEP (about three frames at 60 fps).
+    # The min profit recheck worker exists only while the use flag differs from the slot, so it
+    # must be rebuilt after the min profit is set: that step keeps 0.1 s.
+    steps = [fire("tot_load_reset", "tot_reset", LOAD_STEP)]
     # Empties the editor in one step: the calls run in order within the callback.
-    steps += [("tot_load_remove", 0.1, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
-    steps += [fire("tot_load_markets", "tot_markets"),
-              fire("tot_load_markets_final", "tot_markets_final")]
-    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}") for i in range(1, ENTRY_POSITIONS + 1)]
-    steps += [fire("tot_load_capacity_mode", "tot_cap_mode"),
-              fire("tot_load_capacity", "tot_cap_value"),
-              fire("tot_load_min_profit_use", "tot_mp_use"),
-              fire("tot_load_min_profit", "tot_mp_value"),
-              fire("tot_load_min_profit_recheck", "tot_mp_use")]
+    steps += [("tot_load_remove", LOAD_STEP, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
+    steps += [fire("tot_load_markets", "tot_markets", LOAD_STEP),
+              fire("tot_load_markets_final", "tot_markets_final", LOAD_STEP)]
+    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}", LOAD_STEP) for i in range(1, ENTRY_POSITIONS + 1)]
+    steps += [fire("tot_load_capacity_mode", "tot_cap_mode", LOAD_STEP),
+              fire("tot_load_capacity", "tot_cap_value", LOAD_STEP),
+              fire("tot_load_min_profit_use", "tot_mp_use", LOAD_STEP),
+              fire("tot_load_min_profit", "tot_mp_value", LOAD_STEP),
+              fire("tot_load_min_profit_recheck", "tot_mp_use", 0.1)]
     driver("load", chain(steps, "tot_load_done"))
 
     # Name decoder, run once per slot by the decode steps.

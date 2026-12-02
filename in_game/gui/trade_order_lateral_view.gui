@@ -2438,13 +2438,13 @@ lateralview = {
 						}
 						state = {
 							name = tot_load_reset
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_reset')]"
 							next = tot_load_remove
 						}
 						state = {
 							name = tot_load_remove
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[TradeOrderLateralView.RemoveGoodsEntry('(int32)0')]"
 							on_finish = "[TradeOrderLateralView.RemoveGoodsEntry('(int32)0')]"
 							on_finish = "[TradeOrderLateralView.RemoveGoodsEntry('(int32)0')]"
@@ -2649,85 +2649,85 @@ lateralview = {
 						}
 						state = {
 							name = tot_load_markets
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_markets')]"
 							next = tot_load_markets_final
 						}
 						state = {
 							name = tot_load_markets_final
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_markets_final')]"
 							next = tot_load_add_1
 						}
 						state = {
 							name = tot_load_add_1
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_1')]"
 							next = tot_load_add_2
 						}
 						state = {
 							name = tot_load_add_2
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_2')]"
 							next = tot_load_add_3
 						}
 						state = {
 							name = tot_load_add_3
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_3')]"
 							next = tot_load_add_4
 						}
 						state = {
 							name = tot_load_add_4
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_4')]"
 							next = tot_load_add_5
 						}
 						state = {
 							name = tot_load_add_5
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_5')]"
 							next = tot_load_add_6
 						}
 						state = {
 							name = tot_load_add_6
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_6')]"
 							next = tot_load_add_7
 						}
 						state = {
 							name = tot_load_add_7
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_7')]"
 							next = tot_load_add_8
 						}
 						state = {
 							name = tot_load_add_8
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_8')]"
 							next = tot_load_capacity_mode
 						}
 						state = {
 							name = tot_load_capacity_mode
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_cap_mode')]"
 							next = tot_load_capacity
 						}
 						state = {
 							name = tot_load_capacity
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_cap_value')]"
 							next = tot_load_min_profit_use
 						}
 						state = {
 							name = tot_load_min_profit_use
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_mp_use')]"
 							next = tot_load_min_profit
 						}
 						state = {
 							name = tot_load_min_profit
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_mp_value')]"
 							next = tot_load_min_profit_recheck
 						}
