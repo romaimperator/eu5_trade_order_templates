@@ -2126,11 +2126,6 @@ lateralview = {
 							onclick = "[GetVariableSystem.Set('tot_action', 'delete')]"
 						}
 					}
-					text_single = {
-						layoutpolicy_horizontal = expanding
-						fontsize = 12
-						raw_text = "step: [GetVariableSystem.Get('tot_step')]   slot: [GetVariableSystem.Get('tot_slot')]   names read: [Select_CString(GetVariableSystem.Exists('tot_decoded'), 'yes', 'no')]"
-					}
 				}
 				widget = {
 					size = { 0 0 }
@@ -2140,111 +2135,95 @@ lateralview = {
 						state = {
 							name = _show
 							duration = 0.3
-							on_start = "[GetVariableSystem.Set('tot_step', '_show')]"
 							next = tot_save_clear
 						}
 						state = {
 							name = tot_save_clear
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_clear')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_clear')]"
 							next = tot_save_write
 						}
 						state = {
 							name = tot_save_write
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_write')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_write')]"
 							next = tot_save_bits_22
 						}
 						state = {
 							name = tot_save_bits_22
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_22')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_22')]"
 							next = tot_save_bits_20
 						}
 						state = {
 							name = tot_save_bits_20
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_20')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_20')]"
 							next = tot_save_bits_18
 						}
 						state = {
 							name = tot_save_bits_18
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_18')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_18')]"
 							next = tot_save_bits_16
 						}
 						state = {
 							name = tot_save_bits_16
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_16')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_16')]"
 							next = tot_save_bits_14
 						}
 						state = {
 							name = tot_save_bits_14
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_14')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_14')]"
 							next = tot_save_bits_12
 						}
 						state = {
 							name = tot_save_bits_12
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_12')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_12')]"
 							next = tot_save_bits_10
 						}
 						state = {
 							name = tot_save_bits_10
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_10')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_10')]"
 							next = tot_save_bits_8
 						}
 						state = {
 							name = tot_save_bits_8
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_8')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_8')]"
 							next = tot_save_bits_6
 						}
 						state = {
 							name = tot_save_bits_6
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_6')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_6')]"
 							next = tot_save_bits_4
 						}
 						state = {
 							name = tot_save_bits_4
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_4')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_4')]"
 							next = tot_save_bits_2
 						}
 						state = {
 							name = tot_save_bits_2
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_2')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_2')]"
 							next = tot_save_bits_0
 						}
 						state = {
 							name = tot_save_bits_0
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_bits_0')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_bits_0')]"
 							next = tot_names
 						}
 						state = {
 							name = tot_names
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_names')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', GetVariableSystem.Get('tot_slot'))]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', GetVariableSystem.Get('tot_col'))]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2253,7 +2232,6 @@ lateralview = {
 						state = {
 							name = tot_save_done
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_save_done')]"
 							on_start = "[GetVariableSystem.Clear('tot_nnew')]"
 							on_start = "[GetVariableSystem.Clear('tot_nold')]"
 							on_start = "[GetVariableSystem.Clear('tot_nlen')]"
@@ -2330,20 +2308,17 @@ lateralview = {
 						state = {
 							name = _show
 							duration = 0.3
-							on_start = "[GetVariableSystem.Set('tot_step', '_show')]"
 							next = tot_delete_clear
 						}
 						state = {
 							name = tot_delete_clear
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_delete_clear')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_clear')]"
 							next = tot_names
 						}
 						state = {
 							name = tot_names
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_names')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', GetVariableSystem.Get('tot_slot'))]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', GetVariableSystem.Get('tot_col'))]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2352,7 +2327,6 @@ lateralview = {
 						state = {
 							name = tot_delete_done
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_delete_done')]"
 							on_finish = "[GetVariableSystem.Clear('tot_action')]"
 						}
 					}
@@ -2362,13 +2336,11 @@ lateralview = {
 						state = {
 							name = _show
 							duration = 0.3
-							on_start = "[GetVariableSystem.Set('tot_step', '_show')]"
 							next = tot_decode_1
 						}
 						state = {
 							name = tot_decode_1
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_1')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '1')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_1')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2377,7 +2349,6 @@ lateralview = {
 						state = {
 							name = tot_decode_2
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_2')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '2')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_2')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2386,7 +2357,6 @@ lateralview = {
 						state = {
 							name = tot_decode_3
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_3')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '3')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_3')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2395,7 +2365,6 @@ lateralview = {
 						state = {
 							name = tot_decode_4
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_4')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '4')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_4')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2404,7 +2373,6 @@ lateralview = {
 						state = {
 							name = tot_decode_5
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_5')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '5')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_5')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2413,7 +2381,6 @@ lateralview = {
 						state = {
 							name = tot_decode_6
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_6')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '6')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_6')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2422,7 +2389,6 @@ lateralview = {
 						state = {
 							name = tot_decode_7
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_7')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '7')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_7')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2431,7 +2397,6 @@ lateralview = {
 						state = {
 							name = tot_decode_8
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_8')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '8')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_8')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2440,7 +2405,6 @@ lateralview = {
 						state = {
 							name = tot_decode_9
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_9')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '9')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_9')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2449,7 +2413,6 @@ lateralview = {
 						state = {
 							name = tot_decode_10
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_10')]"
 							on_start = "[GetVariableSystem.Set('tot_dec', '10')]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', 'tot_slot_10')]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2458,7 +2421,6 @@ lateralview = {
 						state = {
 							name = tot_decode_done
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_decode_done')]"
 							on_start = "[GetVariableSystem.Set('tot_decoded', 'yes')]"
 							on_finish = "[GetVariableSystem.Clear('tot_action')]"
 						}
@@ -2469,209 +2431,179 @@ lateralview = {
 						state = {
 							name = _show
 							duration = 0.3
-							on_start = "[GetVariableSystem.Set('tot_step', '_show')]"
 							next = tot_load_reset
 						}
 						state = {
 							name = tot_load_reset
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_reset')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_reset')]"
 							next = tot_load_remove_1
 						}
 						state = {
 							name = tot_load_remove_1
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_1')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_2
 						}
 						state = {
 							name = tot_load_remove_2
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_2')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_3
 						}
 						state = {
 							name = tot_load_remove_3
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_3')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_4
 						}
 						state = {
 							name = tot_load_remove_4
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_4')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_5
 						}
 						state = {
 							name = tot_load_remove_5
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_5')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_6
 						}
 						state = {
 							name = tot_load_remove_6
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_6')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_7
 						}
 						state = {
 							name = tot_load_remove_7
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_7')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_8
 						}
 						state = {
 							name = tot_load_remove_8
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_8')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_9
 						}
 						state = {
 							name = tot_load_remove_9
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_9')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_10
 						}
 						state = {
 							name = tot_load_remove_10
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_10')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_11
 						}
 						state = {
 							name = tot_load_remove_11
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_11')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_remove_12
 						}
 						state = {
 							name = tot_load_remove_12
 							duration = 0.05
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_remove_12')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_remove')]"
 							next = tot_load_markets
 						}
 						state = {
 							name = tot_load_markets
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_markets')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_markets')]"
 							next = tot_load_markets_final
 						}
 						state = {
 							name = tot_load_markets_final
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_markets_final')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_markets_final')]"
 							next = tot_load_add_1
 						}
 						state = {
 							name = tot_load_add_1
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_1')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_1')]"
 							next = tot_load_add_2
 						}
 						state = {
 							name = tot_load_add_2
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_2')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_2')]"
 							next = tot_load_add_3
 						}
 						state = {
 							name = tot_load_add_3
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_3')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_3')]"
 							next = tot_load_add_4
 						}
 						state = {
 							name = tot_load_add_4
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_4')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_4')]"
 							next = tot_load_add_5
 						}
 						state = {
 							name = tot_load_add_5
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_5')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_5')]"
 							next = tot_load_add_6
 						}
 						state = {
 							name = tot_load_add_6
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_6')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_6')]"
 							next = tot_load_add_7
 						}
 						state = {
 							name = tot_load_add_7
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_7')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_7')]"
 							next = tot_load_add_8
 						}
 						state = {
 							name = tot_load_add_8
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_add_8')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_add_8')]"
 							next = tot_load_capacity_mode
 						}
 						state = {
 							name = tot_load_capacity_mode
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_capacity_mode')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_cap_mode')]"
 							next = tot_load_capacity
 						}
 						state = {
 							name = tot_load_capacity
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_capacity')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_cap_value')]"
 							next = tot_load_min_profit_use
 						}
 						state = {
 							name = tot_load_min_profit_use
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_min_profit_use')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_mp_use')]"
 							next = tot_load_min_profit
 						}
 						state = {
 							name = tot_load_min_profit
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_min_profit')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_mp_value')]"
 							next = tot_load_min_profit_recheck
 						}
 						state = {
 							name = tot_load_min_profit_recheck
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_min_profit_recheck')]"
 							on_finish = "[PdxGuiTriggerAllAnimations('tot_mp_use')]"
 							next = tot_load_done
 						}
 						state = {
 							name = tot_load_done
 							duration = 0.1
-							on_start = "[GetVariableSystem.Set('tot_step', 'tot_load_done')]"
 							on_finish = "[GetVariableSystem.Clear('tot_action')]"
 						}
 					}

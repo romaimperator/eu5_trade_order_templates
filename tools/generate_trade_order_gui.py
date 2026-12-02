@@ -327,9 +327,8 @@ def trigger(name):
 
 
 def state_lines(name, duration, start=(), finish=(), nxt=None):
-    """One driver state; records its name in tot_step for the debug line."""
-    lines = ["state = {", f"\tname = {name}", f"\tduration = {duration}",
-             f"\ton_start = \"[{V}.Set('tot_step', '{name}')]\""]
+    """One driver state."""
+    lines = ["state = {", f"\tname = {name}", f"\tduration = {duration}"]
     lines += [f"\ton_start = \"[{line}]\"" for line in start]
     lines += [f"\ton_finish = \"[{line}]\"" for line in finish]
     if nxt:
@@ -504,8 +503,6 @@ def build_ui(out):
     text_line(out, 5, f"[{help_text}]", fontsize=12)
     for s in range(1, SLOTS + 1):
         slot_row(out, s)
-    text_line(out, 5, f"step: [{gvar('tot_step')}]   slot: [{SLOT_NUM}]   names read: "
-                      f"[Select_CString({DECODED}, 'yes', 'no')]", fontsize=12)
     w("\t\t\t\t}\n")
 
 
