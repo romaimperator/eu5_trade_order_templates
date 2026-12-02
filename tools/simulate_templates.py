@@ -198,6 +198,7 @@ def ev(n):
             "SetAllocatedValue": lambda: v.__setitem__("GetAllocatedValue", a[0]),
             "SetMinProfit": lambda: v.__setitem__("GetMinProfit", a[0]),
             "SetMode": lambda: v.__setitem__("GetMode", a[0]),
+            "RemoveGoodsEntry": lambda: v.__setitem__("entries", v["entries"] - (a[0] < v["entries"])),
         }
         if name in actions:
             return do(actions[name])
@@ -497,8 +498,10 @@ def scenario():
                           "2. Ax  |  Shortage focus, 1 entry, 12.4 capacity"),
           "saving with an empty name box keeps the name: " + row_text(2))
 
-    v.update(GetMode=0, GetIsPercentage=True, GetAllocatedValue=f32(50), GetUseMinProfit=True, GetMinProfit=f32(3))
+    v.update(GetMode=0, GetIsPercentage=True, GetAllocatedValue=f32(50), GetUseMinProfit=True, GetMinProfit=f32(3),
+             entries=40)
     click("Load", 2)
+    check(v["entries"] == 0, f"load empties an editor with 40 entries: {v['entries']} left")
     check(v["GetMode"] == 2 and not v["GetIsPercentage"] and abs(v["GetAllocatedValue"] - 12.35) < 1e-4
           and not v["GetUseMinProfit"], f"load restores the editor: {v}")
     check("tot_list" not in S["vars"], "list closes on Load")

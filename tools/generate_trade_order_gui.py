@@ -22,7 +22,10 @@ import sys
 SLOTS = 10
 NAME_LEN = 20
 ENTRY_POSITIONS = 8
-REMOVE_ROUNDS = 12
+# Load empties the editor with one RemoveGoodsEntry(0) call per entry it could hold: each goods
+# once per direction plus the Any entries, 157 with the 75 vanilla goods, so 200 leaves room for
+# goods from other mods. Each call removes the first entry; calls on an empty editor do nothing.
+MAX_ENTRIES = 200
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
 # Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
 # order doesn't have yet, so hovering the card of a new order floods error.log with "No context
@@ -553,8 +556,8 @@ def build_block():
     # converts or resets a value can't undo it; setting the min profit is followed by a second
     # use check in case it switches min profit on.
     steps = [fire("tot_load_reset", "tot_reset")]
-    # Removes the first entry per round; one removal per frame keeps the datamodel stable.
-    steps += [fire(f"tot_load_remove_{r}", "tot_remove", 0.05) for r in range(1, REMOVE_ROUNDS + 1)]
+    # Empties the editor in one step: the calls run in order within the callback.
+    steps += [("tot_load_remove", 0.1, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
     steps += [fire("tot_load_markets", "tot_markets"),
               fire("tot_load_markets_final", "tot_markets_final")]
     steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}") for i in range(1, ENTRY_POSITIONS + 1)]
@@ -636,15 +639,6 @@ def build_block():
                               "tot_markets", f"{tv}.Toggle{dn}MarketGroup{gn}"))
         out.append(worker(5, pinned(lit(f"{d}_custom")), "tot_markets_final", f"{tv}.Set{dn}CustomMarketSelection"))
         out.append(worker(5, pinned(lit(f"{d}_any")), "tot_markets_final", f"{tv}.SetAny{dn}Market('(bool)yes')"))
-
-    # Load reset: remove the editor's first entry each removal round.
-    w("\t\t\t\t\twidget = {\n")
-    w("\t\t\t\t\t\tsize = { 0 0 }\n")
-    w(f"\t\t\t\t\t\tdatamodel = \"[DataModelFirst({tv}.GetGoodsEntries, '(int32)1')]\"\n")
-    w("\t\t\t\t\t\titem = {\n")
-    out.append(worker(7, None, "tot_remove", f"{E}.Remove"))
-    w("\t\t\t\t\t\t}\n")
-    w("\t\t\t\t\t}\n")
 
     for i in range(1, ENTRY_POSITIONS + 1):
         p = f"e{i}_"
