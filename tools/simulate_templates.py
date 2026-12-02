@@ -1,0 +1,511 @@
+"""Offline check of the Templates section: evaluates the GUI expressions that
+generate_trade_order_gui.py builds, without the game.
+
+It parses the generated workers, driver chains, name decoder, buttons and row texts, and runs
+them against a simulated editor, pin collections and GUI variables, using float32 arithmetic
+like the game. It covers names (typing, backspace, paste), the 10 slots, Save / Overwrite? /
+Load / Delete?, the row summaries and header, and capacity / min profit round trips.
+
+It doesn't cover goods entries or markets: their workers need the editor's entry list and
+market data, so they are skipped (listed at the end). Those were verified in-game.
+
+Usage: python3 tools/simulate_templates.py
+Exits with status 1 if any check fails.
+"""
+import os
+import random
+import re
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generate_trade_order_gui as g  # noqa: E402
+
+
+def f32(x):
+    return struct.unpack("f", struct.pack("f", float(x)))[0]
+
+
+# ---- expression parser and evaluator
+
+def tokenize(s):
+    return re.findall(r"'[^']*'|[A-Za-z_][A-Za-z_0-9]*|[().,]", s)
+
+
+class Parser:
+    def __init__(self, toks):
+        self.t, self.i = toks, 0
+
+    def peek(self):
+        return self.t[self.i] if self.i < len(self.t) else None
+
+    def take(self, want=None):
+        tok = self.t[self.i]
+        self.i += 1
+        if want and tok != want:
+            raise SyntaxError(f"{want} expected, got {tok}")
+        return tok
+
+    def expr(self):
+        tok = self.take()
+        node = ("lit", tok[1:-1]) if tok.startswith("'") else ("name", None, tok)
+        if node[0] == "name" and self.peek() == "(":
+            node = ("call", None, tok, self.args())
+        while self.peek() == ".":
+            self.take(".")
+            member = self.take()
+            node = ("call", node, member, self.args() if self.peek() == "(" else [])
+        return node
+
+    def args(self):
+        self.take("(")
+        out = []
+        while self.peek() != ")":
+            out.append(self.expr())
+            if self.peek() == ",":
+                self.take(",")
+        self.take(")")
+        return out
+
+
+_parsed = {}
+
+
+def parse(expr):
+    if expr not in _parsed:
+        p = Parser(tokenize(expr))
+        node = p.expr()
+        assert p.peek() is None, expr[:200]
+        _parsed[expr] = node
+    return _parsed[expr]
+
+
+class Unsupported(Exception):
+    pass
+
+
+def literal(v):
+    m = re.match(r"\((float|int32|bool)\)(.*)", v)
+    if not m:
+        # The game reads any literal starting with '(' as a cast and fails on unknown types.
+        if v.startswith("("):
+            raise SyntaxError(f"literal read as an unknown cast: {v}")
+        return v
+    kind, x = m.groups()
+    return f32(float(x)) if kind == "float" else int(x) if kind == "int32" else x == "yes"
+
+
+S = {}  # simulated world: pins, GUI variables, name editbox text, editor view
+
+
+def reset_world():
+    S.clear()
+    S.update(pins={}, vars={}, editbox="", view=dict(
+        GetAllocatedValue=f32(0), GetIsPercentage=False, GetMinProfit=f32(0), GetUseMinProfit=False,
+        GetMode=0, entries=0))
+
+
+def do(fn):
+    return ("do", fn)
+
+
+GLOBALS = {
+    "Add_float": lambda x, y: f32(x + y), "Multiply_float": lambda x, y: f32(x * y),
+    "Divide_float": lambda x, y: f32(x / y), "Negate_float": lambda x: f32(-x),
+    "Abs_float": lambda x: f32(abs(x)), "Select_float": lambda c, x, y: x if c else y,
+    "GreaterThanOrEqualTo_float": lambda x, y: x >= y, "LessThan_float": lambda x, y: x < y,
+    "And": lambda x, y: x and y, "Or": lambda x, y: x or y, "Not": lambda x: not x,
+    "EqualTo_int32": lambda x, y: x == y, "Select_int32": lambda c, x, y: x if c else y,
+    "Add_int32": lambda x, y: x + y,
+    "Select_CString": lambda c, x, y: x if c else y, "Concatenate": lambda x, y: x + y,
+    "EqualTo_string": lambda x, y: x == y, "StringIsEmpty": lambda x: x == "",
+    "Pin": lambda c: ("pin", c),
+    "GetTextFromSelfOrAnyChildEditbox": lambda w: S["editbox"],
+    "PdxClearEditBoxText": lambda w: do(clear_editbox),
+    "PdxGuiTriggerAllAnimations": lambda name: do(lambda: run_trigger(name)),
+}
+
+
+def ev(n):
+    if n[0] == "lit":
+        return literal(n[1])
+    if n[0] == "name":
+        if n[2] in ("TradeOrderLateralView", "GetVariableSystem", "PdxGuiWidget"):
+            return (n[2],)
+        raise Unsupported(n[2])
+    _, obj, name, args = n
+    if obj is None:
+        if name not in GLOBALS:
+            raise Unsupported(name)
+        return GLOBALS[name](*[ev(x) for x in args])
+    o = ev(obj)
+    a = [ev(x) for x in args]
+    if o == ("PdxGuiWidget",) or o == ("widget",):
+        return ("widget",)
+    if o == ("GetVariableSystem",):
+        vs = S["vars"]
+        if name == "Get":
+            return vs.get(a[0], "")
+        if name == "Exists":
+            return a[0] in vs
+        if name == "HasValue":
+            return vs.get(a[0]) == a[1]
+        if name == "Set":
+            return do(lambda: vs.__setitem__(a[0], a[1]))
+        if name == "Clear":
+            return do(lambda: vs.pop(a[0], None))
+        raise Unsupported(name)
+    if isinstance(o, tuple) and o[0] == "pin":
+        pins = S["pins"].setdefault(o[1], {})
+        if name == "IsPinnedDefaultNo":
+            return pins.get(a[0], False)
+        if name == "Pin":
+            return do(lambda: pins.__setitem__(a[0], True))
+        if name == "Unpin":
+            return do(lambda: pins.__setitem__(a[0], False))
+        raise Unsupported(name)
+    if o == ("TradeOrderLateralView",):
+        v = S["view"]
+        actions = {
+            "TogglePercentage": lambda: v.__setitem__("GetIsPercentage", not v["GetIsPercentage"]),
+            "ToggleUseMinProfit": lambda: v.__setitem__("GetUseMinProfit", not v["GetUseMinProfit"]),
+            "SetAllocatedValue": lambda: v.__setitem__("GetAllocatedValue", a[0]),
+            "SetMinProfit": lambda: v.__setitem__("GetMinProfit", a[0]),
+            "SetMode": lambda: v.__setitem__("GetMode", a[0]),
+        }
+        if name in actions:
+            return do(actions[name])
+        if name in v:
+            return v[name]
+        if name.startswith(("Add", "Set", "Toggle")):  # entry and market setters: not modelled
+            return do(lambda: None)
+        raise Unsupported(name)
+    raise Unsupported(name)
+
+
+def run_line(line):
+    r = ev(parse(line))
+    if isinstance(r, tuple) and r[0] == "do":
+        r[1]()
+
+
+# ---- generated pieces
+
+BLOCK = g.build_block()
+WORKER = re.compile(
+    r"datamodel = \"\[DataModelFirst\(GetGlobalList\('tot_goods'\), Select_int32\((.*?), '\(int32\)1', '\(int32\)0'\)\)\]\"\n"
+    r"\s*item = \{\n\s*widget = \{\n\s*size = \{ 0 0 \}\n\s*state = \{ name = (\w+) on_finish = \"\[(.*?)\]\" \}")
+WORKERS = WORKER.findall(BLOCK)
+SKIPPED = set()
+
+
+def driver_states(action):
+    m = re.search(r"\t{6}visible = \"\[GetVariableSystem\.HasValue\('tot_action', '%s'\)\]\"\n(.*?)\n\t{5}\}\n"
+                  % action, BLOCK, re.S)
+    states = {}
+    for body in re.findall(r"state = \{\n(.*?)\n\t*\}", m.group(1), re.S):
+        name = re.search(r"name = (\w+)", body).group(1)
+        nxt = re.search(r"next = (\w+)", body)
+        states[name] = dict(start=re.findall(r'on_start = "\[(.*)\]"', body),
+                            finish=re.findall(r'on_finish = "\[(.*)\]"', body),
+                            next=nxt.group(1) if nxt else None)
+    return states
+
+
+DRIVERS = {a: driver_states(a) for a in ("save", "load", "delete", "decode")}
+DECODER = re.findall(r'on_finish = "\[(.*)\]"',
+                     re.search(r"name = tot_decode\n((?:\t*on_finish = .*\n)+)", BLOCK).group(1))
+assert len(DECODER) == 3 * g.NAME_LEN
+
+
+def run_trigger(name):
+    """Runs every worker of a triggered state whose condition holds, like the game: all
+    conditions are taken before any action runs."""
+    if name == "tot_decode":
+        for line in DECODER:
+            run_line(line)
+        return
+    todo = []
+    for cond, state, action in WORKERS:
+        if state != name:
+            continue
+        entry_marker = re.fullmatch(r".*\.Pin\('e(\d)_set'\)", action)
+        try:
+            ok = ev(parse(cond))
+        except Unsupported as e:
+            SKIPPED.add(str(e))
+            continue
+        if entry_marker:  # lives inside the editor's entry list: exists only for real entries
+            ok = ok and int(entry_marker.group(1)) <= S["view"]["entries"]
+        if ok:
+            todo.append(action)
+    for action in todo:
+        try:
+            run_line(action)
+        except Unsupported as e:
+            SKIPPED.add(str(e))
+
+
+def run_action_chain():
+    action = S["vars"].get("tot_action")
+    if not action:
+        return
+    states, name = DRIVERS[action], "_show"
+    while name:
+        st = states[name]
+        for line in st["start"] + st["finish"]:
+            run_line(line)
+        name = st["next"]
+    assert "tot_action" not in S["vars"], "chain did not clear the action"
+
+
+def sync_binding():
+    """The name editbox's text is bound to the tracked name."""
+    S["editbox"] = S["vars"].get("tot_nnew", "")
+
+
+TRACK = g.tracking_lines()
+
+
+def edit(new_text):
+    S["editbox"] = new_text
+    for line in TRACK:
+        run_line(line)
+    sync_binding()
+
+
+def clear_editbox():
+    S["editbox"] = ""
+    for line in TRACK:  # assume clearing also fires ontextedited
+        run_line(line)
+
+
+def type_text(text):
+    for ch in text:
+        edit(S["editbox"] + ch)
+
+
+def backspace():
+    edit(S["editbox"][:-1])
+
+
+# ---- UI: buttons and texts
+
+BUTTON = re.compile(r'(\t+)button_regular = \{\n\1\tsize = \{ \d+ 28 \}\n\1\ttext = "([^"]*)"\n'
+                    r'((?:\1\t(?:visible|enabled|onclick) = "\[.*\]"\n)*)\1\}')
+
+
+def buttons(text):
+    out = []
+    for m in BUTTON.finditer(text):
+        props = re.findall(r'\t(visible|enabled|onclick) = "\[(.*)\]"', m.group(3))
+        out.append(dict(label=m.group(2), **{k: [v for p, v in props if p == k]
+                                             for k in ("visible", "enabled", "onclick")}))
+    return out
+
+
+_ui = []
+g.build_ui(_ui)
+UI = "".join(_ui)
+ROWS = {}
+for _s in range(1, g.SLOTS + 1):
+    _row = []
+    g.slot_row(_row, _s)
+    ROWS[_s] = "".join(_row)
+HEADER = UI.split(ROWS[1])[0]
+
+
+def holds(exprs):
+    return all(ev(parse(e)) for e in exprs)
+
+
+def visible_button(label, slot):
+    found = [b for b in buttons(ROWS[slot] if slot else HEADER) if b["label"] == label and holds(b["visible"])]
+    assert len(found) <= 1, f"{label} slot {slot}: {len(found)} visible"
+    return found[0] if found else None
+
+
+def click(label, slot=None):
+    b = visible_button(label, slot)
+    assert b, f"{label} slot {slot} not visible"
+    assert holds(b["enabled"]), f"{label} slot {slot} disabled"
+    for line in b["onclick"]:
+        run_line(line)
+    sync_binding()
+    run_action_chain()
+    sync_binding()
+
+
+def enabled(label, slot):
+    b = visible_button(label, slot)
+    return bool(b) and holds(b["enabled"])
+
+
+def render(raw):
+    def segment(m):
+        expr, _, fmt = m.group(1).partition("|")
+        v = ev(parse(expr))
+        return f"{v:.{int(fmt)}f}" if fmt else str(v)
+    return re.sub(r"\[(.*?)\]", segment, raw)
+
+
+def row_text(s):
+    parts = []
+    for _, body in re.findall(r"(\t+)text_single = \{\n((?:\1\t.*\n)*?)\1\}", ROWS[s]):
+        vis = re.findall(r'visible = "\[(.*)\]"', body)
+        if vis and not holds(vis):
+            continue
+        parts.append(render(re.search(r'raw_text = "(.*)"', body).group(1)))
+    saved = S["pins"].get(f"tot_slot_{s}", {}).get("saved", False)
+    return parts[0] + (("  |  " + "".join(parts[1:])) if saved else "")
+
+
+HEADER_TEXTS = re.findall(r'raw_text = "(.*)"', HEADER)  # status, editbox placeholder, help line
+
+
+def header_text():
+    return render(HEADER_TEXTS[0])
+
+
+def help_text():
+    return render(HEADER_TEXTS[2])
+
+
+def yes_keys(s):
+    return sorted(k for k, v in S["pins"].get(f"tot_slot_{s}", {}).items() if v)
+
+
+# ---- checks
+
+FAILS = 0
+
+
+def check(cond, msg):
+    global FAILS
+    print(("ok   " if cond else "FAIL ") + msg)
+    if not cond:
+        FAILS += 1
+
+
+def scenario():
+    reset_world()
+    # A slot saved before names and entry markers existed.
+    old = {k: True for k in ["cap_pct", "e1_need_1", "e2_imp_fish", "e3_imp_fruit", "e4_exp_goods_gold",
+                             "e5_imp_millet", "exp_groups", "exp_subject", "imp_domestic", "imp_groups",
+                             "mode_1", "mp_neg", "mp_use", "saved"]}
+    for name, units in (("cap", 118769), ("mp", 10500)):
+        old.update({f"{name}_b{k}": True for k in range(g.NUM_BITS) if units >> k & 1})
+    S["pins"]["tot_slot_1"] = old
+    v = S["view"]
+
+    check(not enabled("Save", 1), "Save disabled before names are read")
+    click("Show templates")
+    check(S["vars"].get("tot_decoded") == "yes", "names read after Show templates")
+    check(row_text(1) == "1. Unnamed  |  Food focus, 0 entries, 118.8%, min profit -10.50",
+          "slot without a name shows its summary: " + row_text(1))
+    check(row_text(2) == "2. Empty", "unused slot shows Empty")
+
+    type_text("Food Nort")
+    type_text("hh")
+    backspace()
+    check(S["vars"]["tot_nnew"] == "Food North" and ev(parse(g.MATCH)), "typed name tracked with backspace")
+    check(help_text() == "Save will store this name.", "help line: " + help_text())
+    v.update(GetMode=1, entries=3, GetIsPercentage=True, GetAllocatedValue=f32(37.5),
+             GetUseMinProfit=True, GetMinProfit=f32(-1.25))
+    click("Save", 2)
+    check(row_text(2) == "2. Food North  |  Food focus, 3 entries, 37.5%, min profit -1.25",
+          "saved with name and summary: " + row_text(2))
+    check(S["editbox"] == "" and "tot_nlen" not in S["vars"], "name box cleared after save")
+    check(header_text() == "Last used: 2. Food North", "header: " + header_text())
+
+    type_text("Ab")
+    backspace()
+    type_text("x")
+    click("Save", 2)
+    check(S["vars"].get("tot_confirm") == "save2" and row_text(2).startswith("2. Food North"),
+          "saving over a saved slot asks first")
+    click("Overwrite?", 2)
+    check(row_text(2).startswith("2. Ax  |"), "renamed: " + row_text(2))
+    names = [k for k in yes_keys(2) if re.fullmatch(r"n\d+_c\d+", k)]
+    check(names == ["n1_c65", "n2_c120"], f"only the new name keys are pinned: {names}")
+
+    v.update(GetMode=2, entries=1, GetIsPercentage=False, GetAllocatedValue=f32(12.35), GetUseMinProfit=False)
+    click("Save", 2)
+    click("Overwrite?", 2)
+    check(row_text(2) in ("2. Ax  |  Shortage focus, 1 entry, 12.3 capacity",
+                          "2. Ax  |  Shortage focus, 1 entry, 12.4 capacity"),
+          "saving with an empty name box keeps the name: " + row_text(2))
+
+    v.update(GetMode=0, GetIsPercentage=True, GetAllocatedValue=f32(50), GetUseMinProfit=True, GetMinProfit=f32(3))
+    click("Load", 2)
+    check(v["GetMode"] == 2 and not v["GetIsPercentage"] and abs(v["GetAllocatedValue"] - 12.35) < 1e-4
+          and not v["GetUseMinProfit"], f"load restores the editor: {v}")
+    check("tot_list" not in S["vars"], "list closes on Load")
+    check(header_text() == "Last used: 2. Ax", "header after load: " + header_text())
+
+    click("Show templates")
+    click("Load", 1)
+    check(v["GetMode"] == 1 and v["GetIsPercentage"] and abs(v["GetAllocatedValue"] - 118.769) < 1e-3
+          and v["GetUseMinProfit"] and abs(v["GetMinProfit"] + 10.5) < 1e-4, "slot without a name loads")
+
+    click("Show templates")
+    type_text("Zz 9-_.")
+    click("Save", 10)
+    check(row_text(10).startswith("10. Zz 9-_."), "special characters: " + row_text(10))
+
+    click("Delete", 2)
+    check(row_text(2).startswith("2. Ax"), "first Delete click only asks")
+    click("Delete?", 2)
+    check(row_text(2) == "2. Empty" and yes_keys(2) == [], f"slot deleted, keys left yes: {yes_keys(2)}")
+    check(header_text() == "Last used: 10. Zz 9-_.", "header keeps the last used slot: " + header_text())
+    click("Delete", 10)
+    click("Delete?", 10)
+    check(header_text() == "" and row_text(10) == "10. Empty", "deleting the last used slot clears the header")
+    check(row_text(1).startswith("1. Unnamed"), "other slots untouched")
+
+    edit("pasted text")
+    check(not ev(parse(g.CAN_SAVE)) and not enabled("Save", 3), "pasted name blocks Save: " + help_text())
+    click("Clear")
+    check(S["editbox"] == "" and ev(parse(g.CAN_SAVE)), "Clear resets the name box")
+
+
+def number_round_trips(count=150):
+    """Saves capacity / min profit values to one slot (overwriting each time) and loads them back
+    into an editor set to different values."""
+    reset_world()
+    click("Show templates")
+    rng = random.Random(1)
+    top = (2 ** g.NUM_BITS - 1) / g.SCALE
+    cases = [(0, False, 0, False), (37.5, True, -1.25, True), (12.34, False, 0.5, True),
+             (99.9, True, 3.14159, False), (top, False, -0.001, True), (20000, False, -20000, True),
+             (0.1, True, 0.07, True), (118.769, True, -10.5, True)]
+    cases += [(round(rng.uniform(0, 5000), 3), rng.random() < .5, round(rng.uniform(-50, 50), 3), rng.random() < .5)
+              for _ in range(count)]
+    bad = 0
+    v = S["view"]
+    for cap, pct, mp, use in cases:
+        v.update(GetAllocatedValue=f32(cap), GetIsPercentage=pct, GetMinProfit=f32(mp), GetUseMinProfit=use)
+        if "tot_list" not in S["vars"]:
+            click("Show templates")
+        click("Save", 3)
+        if visible_button("Overwrite?", 3):
+            click("Overwrite?", 3)
+        v.update(GetAllocatedValue=f32(55.5), GetIsPercentage=not pct, GetMinProfit=f32(9), GetUseMinProfit=not use)
+        click("Load", 3)
+        want_cap = min(round(cap * g.SCALE), 2 ** g.NUM_BITS - 1) / g.SCALE
+        want_mp = (-1 if mp < 0 else 1) * min(round(abs(mp) * g.SCALE), 2 ** g.NUM_BITS - 1) / g.SCALE
+        ok = (abs(v["GetAllocatedValue"] - want_cap) <= 1e-6 * max(1, want_cap) + 1e-4
+              and abs(v["GetMinProfit"] - want_mp) <= 1e-6 * max(1, abs(want_mp)) + 1e-4
+              and v["GetIsPercentage"] == pct and v["GetUseMinProfit"] == use)
+        if not ok:
+            bad += 1
+            if bad <= 5:
+                print(f"     saved {cap} pct={pct} mp={mp} use={use}, loaded {v}")
+    check(bad == 0, f"capacity / min profit round trips: {len(cases) - bad}/{len(cases)}")
+
+
+if __name__ == "__main__":
+    scenario()
+    number_round_trips()
+    print(f"\n{FAILS} failed. Not simulated (entries and markets): {', '.join(sorted(SKIPPED))}")
+    sys.exit(1 if FAILS else 0)
