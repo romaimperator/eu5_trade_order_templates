@@ -24,10 +24,13 @@ SOURCES = [
     "main_menu",
     # "LICENSE", - example of adding a file to the release
 ]
-# The local working copy's metadata.json name and id end with these suffixes so it
-# doesn't clash with the Workshop release; release builds strip them.
+# metadata.json names the local working copy "<name> Local" with id "<id>.local". A release
+# build drops the suffix and a dev build (-d/--dev) swaps it for " Dev" / ".dev", so the local
+# copy, the dev Workshop item and the release each have their own name and id.
 LOCAL_NAME_SUFFIX = " Local"
 LOCAL_ID_SUFFIX = ".local"
+DEV_NAME_SUFFIX = " Dev"
+DEV_ID_SUFFIX = ".dev"
 
 # --- Path Setup ---
 ROOT_DIR = os.path.dirname(SCRIPT_DIR)
@@ -740,8 +743,15 @@ def upload_submods(steam, config, version_gate_enabled=False, force_upload=False
 
     return success, cache_changed
 
-def _normalize_release_title(raw_name):
-    return str(raw_name).removesuffix(LOCAL_NAME_SUFFIX).strip()
+def _channel_name(raw_name, dev_mode=False):
+    """Mod name for a release build (local suffix dropped) or a dev build (" Dev")."""
+    name = str(raw_name).strip().removesuffix(LOCAL_NAME_SUFFIX).rstrip()
+    return f"{name}{DEV_NAME_SUFFIX}" if dev_mode else name
+
+def _channel_id(raw_id, dev_mode=False):
+    """Mod id for a release build (local suffix dropped) or a dev build (".dev")."""
+    mod_id = str(raw_id).strip().removesuffix(LOCAL_ID_SUFFIX)
+    return f"{mod_id}{DEV_ID_SUFFIX}" if dev_mode else mod_id
 
 def build_release(dev_mode=False, dev_name=None, workshop_name=None):
     # --- Generate Release Folder Name ---
@@ -752,17 +762,15 @@ def build_release(dev_mode=False, dev_name=None, workshop_name=None):
             meta_data = json.load(f)
 
         raw_name = meta_data["name"]
-        resolved_dev_name = dev_name if dev_mode and dev_name else raw_name
+        resolved_dev_name = dev_name if dev_mode and dev_name else _channel_name(raw_name, dev_mode=True)
         if dev_mode:
             workshop_title = str(resolved_dev_name).strip()
         elif workshop_name:
             workshop_title = workshop_name
         else:
-            workshop_title = _normalize_release_title(raw_name)
-        base_name = resolved_dev_name if dev_mode else raw_name
-        clean_name = base_name.removesuffix(LOCAL_NAME_SUFFIX)
+            workshop_title = _channel_name(raw_name)
 
-        clean_name = clean_name.lower().replace(" ", "-")
+        clean_name = _channel_name(raw_name).lower().replace(" ", "-")
         target_folder_name = f"{clean_name}-dev" if dev_mode else f"{clean_name}-release"
     else:
         raise FileNotFoundError(f"Metadata file not found at {dev_meta_path}")
@@ -798,11 +806,8 @@ def build_release(dev_mode=False, dev_name=None, workshop_name=None):
     with open(dev_meta_path, "r", encoding="utf-8-sig") as f:
         data = json.load(f)
 
-    if dev_mode:
-        data["name"] = resolved_dev_name
-    else:
-        data["name"] = data["name"].removesuffix(LOCAL_NAME_SUFFIX)
-        data["id"] = data["id"].removesuffix(LOCAL_ID_SUFFIX)
+    data["name"] = resolved_dev_name if dev_mode else _channel_name(data["name"])
+    data["id"] = _channel_id(data["id"], dev_mode=dev_mode)
 
     with open(dest_meta_path, "w", encoding="utf-8-sig", newline="\n") as f:
         json.dump(data, f, indent=4)
@@ -1055,12 +1060,9 @@ def load_workshop_source_title(dev_mode=False, dev_name=None, workshop_name=None
         print(f"Warning: Metadata 'name' is blank in {METADATA_PATH}")
         return None
 
-    if dev_mode:
-        if dev_name:
-            return str(dev_name).strip()
-        return raw_title
-
-    return _normalize_release_title(raw_title)
+    if dev_mode and dev_name:
+        return str(dev_name).strip()
+    return _channel_name(raw_title, dev_mode=dev_mode)
 
 def parse_workshop_translation(text):
     """Extract title/description sections from a combined workshop translation file."""

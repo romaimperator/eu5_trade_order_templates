@@ -1,6 +1,6 @@
 {
-    "name": "Trade Order Templates",
-    "id": "romaimperator.trade_order_templates",
+    "name": "Trade Order Templates Local",
+    "id": "romaimperator.trade_order_templates.local",
     "version": "0.1.0",
     "game_id": "eu5",
     "supported_game_version": "1.4.*",
