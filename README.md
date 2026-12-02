@@ -47,6 +47,11 @@ python3 tools/generate_trade_order_gui.py "<game>/game/in_game/gui/trade_order_l
 Edit the generator, not the generated file. Any other mod that overrides the same file conflicts
 with this one.
 
+After changing the generator, run `python3 tools/simulate_templates.py`. It checks the generated
+section without the game (names, slots, Save/Load/Delete, row texts, localization keys, and
+capacity and min profit round trips) and exits with status 1 if a check fails. Goods entries and
+markets still need a check in game.
+
 The generator also fixes one vanilla line: the editing card's tooltip took its market from the
 edited order, which a new order doesn't have, and flooded `error.log` on hover. It now uses the
 editor's market. If a patch changes that line, the generator stops and says so.
