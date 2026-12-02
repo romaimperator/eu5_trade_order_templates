@@ -7,8 +7,9 @@ Each slot is its own pin collection (tot_slot_<n>). The save, load and delete wo
 once and act on the selected slot, whose collection name the row buttons put in tot_col.
 
 Names are typed into an editbox and tracked keystroke by keystroke (the GUI can't split a
-string), then stored per position as n<position>_c<character code> pins. Opening the list decodes
-every slot's name into one GUI variable per slot, so the rows only read a variable.
+string), then stored per position as n<position>_c<character code> pins. The first time the list
+opens in a session, every slot's name is decoded into one GUI variable per slot, so the rows only
+read a variable; Save and Delete decode their own slot again.
 
 The section's text is in main_menu/localization/english/trade_order_templates_l_english.yml.
 
@@ -344,12 +345,13 @@ def state_lines(name, duration, start=(), finish=(), nxt=None):
     return lines
 
 
-def chain(steps, done_name, done_start=()):
+def chain(steps, done_name, done_start=(), show=0.3):
     """Driver states for (name, duration, on_start lines, on_finish lines) steps, then a done
     state that clears the action. The game doesn't play a state reached by next that has no
     on_start or on_finish ("Animation triggered has no valid state properties") and the chain
-    stops there, so every step needs a line."""
-    lines = state_lines("_show", 0.3, nxt=steps[0][0])
+    stops there, so every step needs a line. The first step waits `show` seconds, long enough
+    for the action's workers to be built."""
+    lines = state_lines("_show", show, nxt=steps[0][0])
     for n, (name, duration, start, finish) in enumerate(steps):
         if not start and not finish:
             raise ValueError(f"driver step {name} has no on_start or on_finish line")
@@ -472,10 +474,11 @@ def build_ui(out):
     w("\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
     w("\t\t\t\t\tspacing = 6\n")
     list_open = f"{V}.Exists('tot_list')"
-    # Opening the list also reads every slot's name, unless another action is running.
+    # Opening the list also reads every slot's name, once per session and unless another action
+    # is running. The names stay in GUI variables, and Save and Delete read their slot again.
     button(out, 5, "TOT_SHOW_TEMPLATES", 150, visible=f"Not({list_open})",
            onclicks=[f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
-                     f"{V}.Set(Select_CString({IDLE}, 'tot_action', 'tot_junk'), 'decode')"])
+                     f"{V}.Set(Select_CString(And({IDLE}, Not({DECODED})), 'tot_action', 'tot_junk'), 'decode')"])
     button(out, 5, "TOT_HIDE_TEMPLATES", 150, visible=list_open,
            onclicks=[f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
     last = gvar("tot_last")
@@ -485,8 +488,11 @@ def build_ui(out):
               f"Concatenate(Concatenate(Concatenate(Concatenate({loc('TOT_LAST_USED')}, ' '), {last}), '. '), "
               f"{last_name()})), Localize({working}))")
     text_line(out, 5, f"[{status}]")
-    # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart.
-    button(out, 5, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')"])
+    # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart. It
+    # also closes the list and forgets the names, so reopening reads them again, for instance
+    # after pin_collections.txt was edited and reloaded with reload_pin_collections.
+    button(out, 5, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')", f"{V}.Clear('tot_decoded')",
+                                              f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
     w("\t\t\t\t}\n")
 
     w("\t\t\t\tvbox = {\n")
@@ -549,9 +555,10 @@ def build_block():
     # name before the decoder reads it.
     driver("delete", chain([("tot_delete_clear", 0.1, [trigger("tot_clear")], []), names_step], "tot_delete_done"))
 
+    # Reading the names uses no workers, so it needs no wait for them to be built.
     driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
                             for s in range(1, SLOTS + 1)],
-                           "tot_decode_done", [f"{V}.Set('tot_decoded', 'yes')"]))
+                           "tot_decode_done", [f"{V}.Set('tot_decoded', 'yes')"], show=0.05))
 
     # Load: reset the editor, set focus and markets, add entries one position at a time, then
     # capacity and min profit. The mode switches come before the values, so a switch that

@@ -248,6 +248,7 @@ assert len(DECODER) == len(g.ALPHABET) + 3 * g.NAME_LEN + 2
 
 
 PENDING = []
+DECODES = []  # slots the name decoder read, in order
 
 
 def trigger(name):
@@ -270,6 +271,7 @@ def run_trigger(name):
     """Runs every worker of a triggered state whose condition holds, like the game: all
     conditions are taken before any action runs."""
     if name == "tot_decode":
+        DECODES.append(S["vars"].get("tot_dec"))
         for line in DECODER:
             run_line(line)
         return
@@ -461,7 +463,8 @@ def scenario():
 
     check(not enabled("Save", 1), "Save disabled before names are read")
     click("Show templates")
-    check(S["vars"].get("tot_decoded") == "yes", "names read after Show templates")
+    check(S["vars"].get("tot_decoded") == "yes" and DECODES == [str(n) for n in range(1, g.SLOTS + 1)],
+          f"names read after Show templates: slots {DECODES}")
     check(row_text(1) == "1. Unnamed  |  Food focus, 0 entries, 118.8%, min profit -10.50",
           "slot without a name shows its summary: " + row_text(1))
     check(row_text(2) == "2. Empty", "unused slot shows Empty")
@@ -507,7 +510,9 @@ def scenario():
     check("tot_list" not in S["vars"], "list closes on Load")
     check(header_text() == "Last used: 2. Ax", "header after load: " + header_text())
 
+    DECODES.clear()
     click("Show templates")
+    check(DECODES == [], f"reopening the list doesn't read the names again: slots {DECODES}")
     click("Load", 1)
     check(v["GetMode"] == 1 and v["GetIsPercentage"] and abs(v["GetAllocatedValue"] - 118.769) < 1e-3
           and v["GetUseMinProfit"] and abs(v["GetMinProfit"] + 10.5) < 1e-4, "slot without a name loads")
@@ -533,6 +538,16 @@ def scenario():
     check(not ev(parse(g.CAN_SAVE)) and not enabled("Save", 3), "pasted name blocks Save: " + help_text())
     click("Clear")
     check(S["editbox"] == "" and ev(parse(g.CAN_SAVE)), "Clear resets the name box")
+
+    # A name changed outside the list, as after editing pin_collections.txt and reload_pin_collections.
+    S["pins"]["tot_slot_1"].update(n1_c90=True, n2_c101=True, n3_c100=True)
+    click("Hide templates")
+    click("Show templates")
+    check(row_text(1).startswith("1. Unnamed"), "names are kept for the session: " + row_text(1))
+    click("Reset")
+    check("tot_list" not in S["vars"] and not ev(parse(g.DECODED)), "Reset closes the list and forgets the names")
+    click("Show templates")
+    check(row_text(1).startswith("1. Zed  |"), "reopening after Reset reads the names again: " + row_text(1))
 
 
 def number_round_trips(count=150):

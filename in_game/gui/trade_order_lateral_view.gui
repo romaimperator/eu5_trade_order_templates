@@ -1133,7 +1133,7 @@ lateralview = {
 						visible = "[Not(GetVariableSystem.Exists('tot_list'))]"
 						onclick = "[GetVariableSystem.Set('tot_list', 'yes')]"
 						onclick = "[GetVariableSystem.Clear('tot_confirm')]"
-						onclick = "[GetVariableSystem.Set(Select_CString(Not(GetVariableSystem.Exists('tot_action')), 'tot_action', 'tot_junk'), 'decode')]"
+						onclick = "[GetVariableSystem.Set(Select_CString(And(Not(GetVariableSystem.Exists('tot_action')), Not(GetVariableSystem.Exists('tot_decoded'))), 'tot_action', 'tot_junk'), 'decode')]"
 					}
 					button_regular = {
 						size = { 150 28 }
@@ -1150,6 +1150,9 @@ lateralview = {
 						size = { 70 28 }
 						text = "TOT_RESET"
 						onclick = "[GetVariableSystem.Clear('tot_action')]"
+						onclick = "[GetVariableSystem.Clear('tot_decoded')]"
+						onclick = "[GetVariableSystem.Clear('tot_list')]"
+						onclick = "[GetVariableSystem.Clear('tot_confirm')]"
 					}
 				}
 				vbox = {
@@ -2338,7 +2341,7 @@ lateralview = {
 						visible = "[GetVariableSystem.HasValue('tot_action', 'decode')]"
 						state = {
 							name = _show
-							duration = 0.3
+							duration = 0.05
 							next = tot_decode_1
 						}
 						state = {

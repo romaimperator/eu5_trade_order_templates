@@ -34,6 +34,9 @@ Templates are stored in `pin_collections.txt` in the game's user folder (next to
 depend on any save, so they carry over to new games. Deleting a slot sets its keys to `no`; the
 game has no way to remove a key, so used keys stay in the file.
 
+The list reads the names once per game session. If you edit the file while the game runs and
+reload it with `reload_pin_collections`, click **Reset** and open the list again to read them anew.
+
 ## Maintenance
 
 The mod replaces the whole vanilla `in_game/gui/trade_order_lateral_view.gui`, because the editor's
@@ -73,7 +76,8 @@ Trade orders have no script support, so everything happens in the GUI:
   comparing against the bits already written.
 - **Names:** the GUI can't split a string, so the name box tracks keystrokes (new text = old text
   plus one character, or a backspace) and stores each position's character code as a key
-  (`n3_c97`). Opening the list decodes every slot's name into GUI variables.
+  (`n3_c97`). The first time the list opens in a session, it decodes every slot's name into GUI
+  variables; Save and Delete decode their own slot again.
 - **Actions:** buttons set a GUI variable that starts a chain of animation states; each step
   triggers worker widgets that read the editor or the slot and call one function.
 
