@@ -1148,7 +1148,7 @@ lateralview = {
 						}
 						text_single = {
 							layoutpolicy_horizontal = expanding
-							raw_text = "[Select_CString(Not(GetVariableSystem.Exists('tot_action')), Select_CString(StringIsEmpty(GetVariableSystem.Get('tot_last')), '', Concatenate(Concatenate(Concatenate(Concatenate(Localize('TOT_LAST_USED'), ' '), GetVariableSystem.Get('tot_last')), '. '), GetVariableSystem.Get(Concatenate('tot_name_', GetVariableSystem.Get('tot_last'))))), Localize(Select_CString(GetVariableSystem.HasValue('tot_action', 'save'), 'TOT_WORKING_SAVE', Select_CString(GetVariableSystem.HasValue('tot_action', 'load'), 'TOT_WORKING_LOAD', Select_CString(GetVariableSystem.HasValue('tot_action', 'delete'), 'TOT_WORKING_DELETE', 'TOT_WORKING_DECODE')))))]"
+							raw_text = "[Select_CString(Not(GetVariableSystem.Exists('tot_action')), Select_CString(StringIsEmpty(GetVariableSystem.Get('tot_last')), '', Concatenate(Concatenate(Concatenate(Concatenate(Localize('TOT_LAST_USED'), ' '), GetVariableSystem.Get('tot_last')), '. '), Select_CString(StringIsEmpty(GetVariableSystem.Get(Concatenate('tot_name_', GetVariableSystem.Get('tot_last')))), Localize('TOT_UNNAMED'), GetVariableSystem.Get(Concatenate('tot_name_', GetVariableSystem.Get('tot_last')))))), Localize(Select_CString(GetVariableSystem.HasValue('tot_action', 'save'), 'TOT_WORKING_SAVE', Select_CString(GetVariableSystem.HasValue('tot_action', 'load'), 'TOT_WORKING_LOAD', Select_CString(GetVariableSystem.HasValue('tot_action', 'delete'), 'TOT_WORKING_DELETE', 'TOT_WORKING_DECODE')))))]"
 						}
 						button_regular = {
 							size = { 70 28 }

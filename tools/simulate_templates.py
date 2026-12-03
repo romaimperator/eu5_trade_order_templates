@@ -624,6 +624,7 @@ def scenario():
     click("Load", 1)
     check(v["GetMode"] == 1 and v["GetIsPercentage"] and abs(v["GetAllocatedValue"] - 118.769) < 1e-3
           and v["GetUseMinProfit"] and abs(v["GetMinProfit"] + 10.5) < 1e-4, "slot without a name loads")
+    check(header_text() == "Last used: 1. Unnamed", "header after loading a slot without a name: " + header_text())
 
     click("Show templates")
     type_text("Zz 9-_.")

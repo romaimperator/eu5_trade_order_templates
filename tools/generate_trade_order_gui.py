@@ -283,7 +283,10 @@ def slot_name(s):
 
 
 def last_name():
-    return f"{V}.Get({name_var(gvar('tot_last'))})"
+    """The last used slot's name, or Unnamed as in its row (that slot is always saved: deleting it
+    clears tot_last)."""
+    name = f"{V}.Get({name_var(gvar('tot_last'))})"
+    return f"Select_CString(StringIsEmpty({name}), {loc('TOT_UNNAMED')}, {name})"
 
 
 def loc(key):
