@@ -654,29 +654,46 @@ def build_block():
 
     for i in range(1, ENTRY_POSITIONS + 1):
         p = f"e{i}_"
-        # Clear and load: fixed any-entry keys at this position.
-        for key, _, add in ANY_KINDS:
-            out.append(worker(5, pinned(lit(p + key)), "tot_clear", f"{SLOT}.Unpin({lit(p + key)})"))
-            out.append(worker(5, pinned(lit(p + key)), f"tot_add_{i}", f"{tv}.{add}"))
-        # Clear and load: specific goods at this position, from the script goods list.
+        # Clear and load for this position, in a wrapper that exists only during save, delete or
+        # load and only while the slot has an entry here, so the goods list below isn't kept
+        # while idle. A clear unpins the e<i>_set marker along with the rest, but the trigger's
+        # states run before the wrapper is rebuilt.
+        gate = f"And(Or({SAVING}, Or({DELETING}, {LOADING})), {pinned(lit(p + 'set'))})"
         w("\t\t\t\t\twidget = {\n")
         w("\t\t\t\t\t\tsize = { 0 0 }\n")
-        w("\t\t\t\t\t\tdatamodel = \"[GetGlobalList('tot_goods')]\"\n")
+        w(f"\t\t\t\t\t\tdatamodel = \"[DataModelFirst(GetGlobalList('tot_goods'), "
+          f"Select_int32({gate}, '(int32)1', '(int32)0'))]\"\n")
         w("\t\t\t\t\t\titem = {\n")
         w("\t\t\t\t\t\t\twidget = {\n")
         w("\t\t\t\t\t\t\t\tsize = { 0 0 }\n")
-        w("\t\t\t\t\t\t\t\tdatacontext = \"[Scope.GetGoods]\"\n")
+        # Fixed any-entry keys at this position.
+        for key, _, add in ANY_KINDS:
+            out.append(worker(8, pinned(lit(p + key)), "tot_clear", f"{SLOT}.Unpin({lit(p + key)})"))
+            out.append(worker(8, pinned(lit(p + key)), f"tot_add_{i}", f"{tv}.{add}"))
+        # Specific goods at this position, from the script goods list.
+        w("\t\t\t\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\t\t\t\tsize = { 0 0 }\n")
+        w("\t\t\t\t\t\t\t\t\tdatamodel = \"[GetGlobalList('tot_goods')]\"\n")
+        w("\t\t\t\t\t\t\t\t\titem = {\n")
+        w("\t\t\t\t\t\t\t\t\t\twidget = {\n")
+        w("\t\t\t\t\t\t\t\t\t\t\tsize = { 0 0 }\n")
+        w("\t\t\t\t\t\t\t\t\t\t\tdatacontext = \"[Scope.GetGoods]\"\n")
         for key, _, add in SPECIFIC_KINDS:
             k = f"Concatenate('{p}{key}_', Goods.GetKey)"
-            out.append(worker(8, pinned(k), "tot_clear", f"{SLOT}.Unpin({k})"))
-            out.append(worker(8, pinned(k), f"tot_add_{i}", f"{tv}.{add}(Goods.Self)"))
+            out.append(worker(11, pinned(k), "tot_clear", f"{SLOT}.Unpin({k})"))
+            out.append(worker(11, pinned(k), f"tot_add_{i}", f"{tv}.{add}(Goods.Self)"))
+        w("\t\t\t\t\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t\t\t\t\t}\n")
+        w("\t\t\t\t\t\t\t\t}\n")
         w("\t\t\t\t\t\t\t}\n")
         w("\t\t\t\t\t\t}\n")
         w("\t\t\t\t\t}\n")
         # Write: the editor's entry at this position, plus a marker for the list's entry count.
+        # The entry's workers are built only while saving.
         w("\t\t\t\t\twidget = {\n")
         w("\t\t\t\t\t\tsize = { 0 0 }\n")
-        w(f"\t\t\t\t\t\tdatamodel = \"[DataModelSubSpan({tv}.GetGoodsEntries, '(int32){i - 1}', '(int32)1')]\"\n")
+        w(f"\t\t\t\t\t\tdatamodel = \"[DataModelSubSpan({tv}.GetGoodsEntries, '(int32){i - 1}', "
+          f"Select_int32({SAVING}, '(int32)1', '(int32)0'))]\"\n")
         w("\t\t\t\t\t\titem = {\n")
         w("\t\t\t\t\t\t\twidget = {\n")
         w("\t\t\t\t\t\t\t\tsize = { 0 0 }\n")

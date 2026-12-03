@@ -222,8 +222,35 @@ BLOCK = g.build_block()
 WORKER = re.compile(
     r"datamodel = \"\[DataModelFirst\(GetGlobalList\('tot_goods'\), Select_int32\((.*?), '\(int32\)1', '\(int32\)0'\)\)\]\" "
     r"item = \{ widget = \{ size = \{ 0 0 \} state = \{ name = (\w+) on_finish = \"\[(.*?)\]\" \} \} \} \}\n")
-WORKERS = WORKER.findall(BLOCK)
-assert len(WORKERS) == BLOCK.count("DataModelFirst(GetGlobalList('tot_goods')"), "unparsed workers"
+# A wrapper: a one-item datamodel on its own line whose item holds workers, which exist only
+# while the wrapper's gate holds too.
+WRAPPER = re.compile(
+    r"^\t*datamodel = \"\[DataModelFirst\(GetGlobalList\('tot_goods'\), Select_int32\((.*), '\(int32\)1', '\(int32\)0'\)\)\]\"$")
+
+
+def parse_workers():
+    """(condition, state, action) per worker, its condition including the gates of the wrappers
+    around it, and the wrapper gates in file order."""
+    workers, wrappers, gates, depth = [], [], [], 0
+    for line in BLOCK.splitlines(keepends=True):
+        m = WORKER.search(line)
+        if m:
+            cond = m.group(1)
+            for gate, _ in reversed(gates):
+                cond = f"And({gate}, {cond})"
+            workers.append((cond, m.group(2), m.group(3)))
+        m = WRAPPER.match(line.rstrip("\n"))
+        if m:
+            gates.append((m.group(1), depth))
+            wrappers.append(m.group(1))
+        depth += line.count("{") - line.count("}")
+        while gates and depth < gates[-1][1]:
+            gates.pop()
+    return workers, wrappers
+
+
+WORKERS, WRAPPERS = parse_workers()
+assert len(WORKERS) + len(WRAPPERS) == BLOCK.count("DataModelFirst(GetGlobalList('tot_goods')"), "unparsed workers"
 SKIPPED = set()
 
 
@@ -450,6 +477,11 @@ def localization():
     check(set(LOC) <= used, f"every localization key is used: unused {sorted(set(LOC) - used)}")
 
 
+def wrappers_built():
+    """Entry positions whose clear-and-load wrapper exists in the current state."""
+    return [n for n, gate in enumerate(WRAPPERS, 1) if ev(parse(gate))]
+
+
 def scenario():
     reset_world()
     # A slot saved before names and entry markers existed.
@@ -477,9 +509,14 @@ def scenario():
     check(help_text() == "Save will store this name.", "help line: " + help_text())
     v.update(GetMode=1, entries=3, GetIsPercentage=True, GetAllocatedValue=f32(37.5),
              GetUseMinProfit=True, GetMinProfit=f32(-1.25))
+    check(wrappers_built() == [], "no goods lists before an action")
     click("Save", 2)
     check(row_text(2) == "2. Food North  |  Food focus, 3 entries, 37.5%, min profit -1.25",
           "saved with name and summary: " + row_text(2))
+    check(wrappers_built() == [], f"no goods lists while idle: {wrappers_built()}")
+    S["vars"]["tot_action"] = "load"
+    check(wrappers_built() == [1, 2, 3], f"loading a 3-entry slot builds goods lists 1-3: {wrappers_built()}")
+    del S["vars"]["tot_action"]
     check(S["editbox"] == "" and "tot_nlen" not in S["vars"], "name box cleared after save")
     check(header_text() == "Last used: 2. Food North", "header: " + header_text())
 
@@ -494,9 +531,14 @@ def scenario():
     names = [k for k in yes_keys(2) if re.fullmatch(r"n\d+_c\d+", k)]
     check(names == ["n1_c65", "n2_c120"], f"only the new name keys are pinned: {names}")
 
+    # The game's save also pins each entry's kind, which isn't modelled here: add the keys an
+    # Any entry at position 1 and a specific goods at position 3 would leave.
+    S["pins"]["tot_slot_2"].update(e1_need_2=True, e3_any_exp=True)
     v.update(GetMode=2, entries=1, GetIsPercentage=False, GetAllocatedValue=f32(12.35), GetUseMinProfit=False)
     click("Save", 2)
     click("Overwrite?", 2)
+    entry_keys = [k for k in yes_keys(2) if re.match(r"e\d+_", k)]
+    check(entry_keys == ["e1_set"], f"saving over a slot clears its old entries: {entry_keys}")
     check(row_text(2) in ("2. Ax  |  Shortage focus, 1 entry, 12.3 capacity",
                           "2. Ax  |  Shortage focus, 1 entry, 12.4 capacity"),
           "saving with an empty name box keeps the name: " + row_text(2))
@@ -522,6 +564,7 @@ def scenario():
     click("Save", 10)
     check(row_text(10).startswith("10. Zz 9-_."), "special characters: " + row_text(10))
 
+    S["pins"]["tot_slot_2"]["e1_need_1"] = True  # the kind of the entry saved above
     click("Delete", 2)
     check(row_text(2).startswith("2. Ax"), "first Delete click only asks")
     click("Delete?", 2)
