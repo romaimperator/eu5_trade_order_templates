@@ -6,7 +6,8 @@ named slots, then load it into any trade order editor later, in this game or ano
 A template stores:
 
 - goods entries in order (specific goods and the Any entries: any import/export, construction,
-  building and pop needs, food import/export), up to 8
+  building and pop needs, food import/export), up to 32; with more, Save keeps the first 32 and a
+  red warning under the Show templates button says so, even with the list closed
 - focus (profit, food, shortage)
 - import and export markets: Any Market, market groups (owned, domestic, subject, colonial,
   missing institution) or a custom selection (the selected markets themselves aren't stored)
@@ -78,6 +79,10 @@ Trade orders have no script support, so everything happens in the GUI:
   plus one character, or a backspace) and stores each position's character code as a key
   (`n3_c97`). The first time the list opens in a session, it decodes every slot's name into GUI
   variables; Save and Delete decode their own slot again.
+- **Entries:** each position stores its entry as a key (`e3_imp_fish`, `e3_need_1`) plus a
+  marker (`e3_set`). A position's clear and load workers, including a list of every goods, are
+  built only during an action and only for positions in use. Load adds one position per step
+  and has a version per 8 positions, so a short template doesn't wait for all 32 steps.
 - **Actions:** buttons set a GUI variable that starts a chain of animation states; each step
   triggers worker widgets that read the editor or the slot and call one function.
 
@@ -92,3 +97,5 @@ Engine rules this depends on (EU5 1.4.9):
 - A string literal starting with `(` is read as a type cast (`'(float)1'`); anything else in
   that position fails the whole expression and the text shows `default`.
 - An `ontextedited`, `onclick` or state can hold several lines; they run in order.
+- States triggered in the same frame don't run in trigger or file order (seen: the first, then
+  the rest in reverse), so anything order-sensitive, such as adding entries, takes one step each.

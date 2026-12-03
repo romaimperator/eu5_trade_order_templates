@@ -22,7 +22,12 @@ import sys
 
 SLOTS = 10
 NAME_LEN = 20
-ENTRY_POSITIONS = 8
+ENTRY_POSITIONS = 32
+# Load adds one entry position per step, so it has a version per LOAD_SIZE positions and the Load
+# button picks the smallest one that covers the slot's entries.
+LOAD_SIZE = 8
+assert ENTRY_POSITIONS % LOAD_SIZE == 0
+LOAD_SIZES = list(range(LOAD_SIZE, ENTRY_POSITIONS + 1, LOAD_SIZE))
 # Load empties the editor with one RemoveGoodsEntry(0) call per entry it could hold: each goods
 # once per direction plus the Any entries, 157 with the 75 vanilla goods, so 200 leaves room for
 # goods from other mods. Each call removes the first entry; calls on an empty editor do nothing.
@@ -370,7 +375,8 @@ def block(out, indent, lines):
         out.append(f"{t}{line}\n")
 
 
-def text_line(out, indent, raw, fontsize=None, visible=None, expand=True):
+def text_line(out, indent, raw, fontsize=None, visible=None, expand=True, key=None):
+    """A one-line text: raw_text, or with key, a localization key's text (which can hold icons and colours)."""
     t = "\t" * indent
     out.append(f"{t}text_single = {{\n")
     if expand:
@@ -379,7 +385,10 @@ def text_line(out, indent, raw, fontsize=None, visible=None, expand=True):
         out.append(f"{t}\tvisible = \"[{visible}]\"\n")
     if fontsize:
         out.append(f"{t}\tfontsize = {fontsize}\n")
-    out.append(f"{t}\traw_text = \"{raw}\"\n")
+    if key:
+        out.append(f"{t}\ttext = \"{key}\"\n")
+    else:
+        out.append(f"{t}\traw_text = \"{raw}\"\n")
     out.append(f"{t}}}\n")
 
 
@@ -396,6 +405,15 @@ def button(out, indent, key, width, enabled=None, visible=None, onclicks=()):
     for line in onclicks:
         out.append(f"{t}\tonclick = \"[{line}]\"\n")
     out.append(f"{t}}}\n")
+
+
+def load_size(pin):
+    """The smallest load version that covers the slot's entries. Entries fill the positions from
+    1, so the marker of the first position past a version tells whether that version is enough."""
+    expr = lit(LOAD_SIZES[0])
+    for prev, size in zip(LOAD_SIZES, LOAD_SIZES[1:]):
+        expr = f"Select_CString({pinned(lit(f'e{prev + 1}_set'), pin)}, {lit(size)}, {expr})"
+    return expr
 
 
 def select_slot(s):
@@ -426,7 +444,9 @@ def slot_row(out, s):
     out.append("\t\t\t\t\t\t\thbox = {\n")
     out.append("\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
     out.append(f"\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
-    entries = f"SelectLocalization(EqualTo_int32({count}, '(int32)1'), 'TOT_ENTRY', 'TOT_ENTRIES')"
+    # Entries fill the positions from 1, so one entry means position 1 is used and 2 isn't.
+    one = f"And({pinned(lit('e1_set'), pin)}, Not({pinned(lit('e2_set'), pin)}))"
+    entries = f"SelectLocalization({one}, 'TOT_ENTRY', 'TOT_ENTRIES')"
     text_line(out, 8, f"[{focus}], [{count}] [{entries}], ", fontsize=12, expand=False)
     # Each decoded number appears once per row; the sign and unit are separate selects.
     text_line(out, 8, f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]",
@@ -443,6 +463,7 @@ def slot_row(out, s):
     confirm_delete = f"{V}.HasValue('tot_confirm', 'delete{s}')"
     button(out, 6, "TOT_LOAD", 60, enabled=f"And({IDLE}, {saved})",
            onclicks=select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Clear('tot_list')",
+                                      f"{V}.Set('tot_lsize', {load_size(pin)})",
                                       f"{V}.Set('tot_action', 'load')"])
     save_now = select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Set('tot_action', 'save')"]
     # Saving over a saved slot asks once more.
@@ -461,16 +482,22 @@ def slot_row(out, s):
 def build_ui(out):
     w = out.append
     w("\t\t\t\t# Trade Order Templates: slots tot_slot_1 .. tot_slot_N in pin_collections.txt.\n")
-    w("\t\t\t\thbox = {\n")
+    # The header stays shown with the list closed: the Show/Hide row, then the too-many-entries
+    # warning, which takes no space while hidden.
+    w("\t\t\t\tvbox = {\n")
     w("\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
-    w("\t\t\t\t\tspacing = 6\n")
+    w("\t\t\t\t\tspacing = 4\n")
+    w("\t\t\t\t\tignoreinvisible = yes\n")
+    w("\t\t\t\t\thbox = {\n")
+    w("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    w("\t\t\t\t\t\tspacing = 6\n")
     list_open = f"{V}.Exists('tot_list')"
     # Opening the list also reads every slot's name, once per session and unless another action
     # is running. The names stay in GUI variables, and Save and Delete read their slot again.
-    button(out, 5, "TOT_SHOW_TEMPLATES", 150, visible=f"Not({list_open})",
+    button(out, 6, "TOT_SHOW_TEMPLATES", 150, visible=f"Not({list_open})",
            onclicks=[f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
                      f"{V}.Set(Select_CString(And({IDLE}, Not({DECODED})), 'tot_action', 'tot_junk'), 'decode')"])
-    button(out, 5, "TOT_HIDE_TEMPLATES", 150, visible=list_open,
+    button(out, 6, "TOT_HIDE_TEMPLATES", 150, visible=list_open,
            onclicks=[f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
     last = gvar("tot_last")
     working = (f"Select_CString({SAVING}, 'TOT_WORKING_SAVE', Select_CString({LOADING}, 'TOT_WORKING_LOAD', "
@@ -478,17 +505,22 @@ def build_ui(out):
     status = (f"Select_CString({IDLE}, Select_CString(StringIsEmpty({last}), '', "
               f"Concatenate(Concatenate(Concatenate(Concatenate({loc('TOT_LAST_USED')}, ' '), {last}), '. '), "
               f"{last_name()})), Localize({working}))")
-    text_line(out, 5, f"[{status}]")
+    text_line(out, 6, f"[{status}]")
     # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart. It
     # also closes the list and forgets the names, so reopening reads them again, for instance
     # after pin_collections.txt was edited and reloaded with reload_pin_collections.
-    button(out, 5, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')", f"{V}.Clear('tot_decoded')",
+    button(out, 6, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')", f"{V}.Clear('tot_decoded')",
                                               f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
+    w("\t\t\t\t\t}\n")
+    # Save keeps the first ENTRY_POSITIONS entries; say so when the editor has more.
+    too_many = f"GreaterThan_int32(GetDataModelSize({TV}.GetGoodsEntries), '(int32){ENTRY_POSITIONS}')"
+    text_line(out, 5, None, fontsize=14, visible=too_many, key="TOT_HELP_TOO_MANY")
     w("\t\t\t\t}\n")
 
     w("\t\t\t\tvbox = {\n")
     w("\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
     w("\t\t\t\t\tspacing = 4\n")
+    w("\t\t\t\t\tignoreinvisible = yes\n")
     w(f"\t\t\t\t\tvisible = \"[{list_open}]\"\n")
     # Name editbox. Its text follows the tracked name, so clearing the tracking clears the box
     # and a reopened view shows what the tracking holds.
@@ -525,10 +557,10 @@ def build_block():
     w("\t\t\t\twidget = {\n")
     w("\t\t\t\t\tsize = { 0 0 }\n")
 
-    def driver(action, lines):
+    def driver(visible, lines):
         w("\t\t\t\t\twidget = {\n")
         w("\t\t\t\t\t\tsize = { 0 0 }\n")
-        w(f"\t\t\t\t\t\tvisible = \"[{action_is(action)}]\"\n")
+        w(f"\t\t\t\t\t\tvisible = \"[{visible}]\"\n")
         block(out, 6, lines)
         w("\t\t\t\t\t}\n")
 
@@ -544,18 +576,18 @@ def build_block():
                   ("tot_save_clear", WORKER_BUILD, [trigger("tot_clear")], []),
                   ("tot_save_write", ORDER_STEP, [trigger("tot_write")], []),
                   names_step]
-    driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING, done=ORDER_STEP))
+    driver(SAVING, chain(save_steps, "tot_save_done", CLEAR_TRACKING, done=ORDER_STEP))
 
     # Delete: clear the slot, then read its name back. Triggered states run on a later frame, so
     # the clear fires as its step starts and the step's duration lets the clear workers unpin the
     # name before the decoder reads it. The steps only need to stay in order, so they take
     # ORDER_STEP.
-    driver("delete", chain([("tot_delete_clear", ORDER_STEP, [trigger("tot_clear")], []),
+    driver(DELETING, chain([("tot_delete_clear", ORDER_STEP, [trigger("tot_clear")], []),
                             decode_step("tot_names", SLOT_NUM, COL, ORDER_STEP)],
                            "tot_delete_done", done=ORDER_STEP))
 
     # Reading the names uses no workers, so it needs no wait for them to be built.
-    driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
+    driver(action_is("decode"), chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
                             for s in range(1, SLOTS + 1)],
                            "tot_decode_done", [f"{V}.Set('tot_decoded', 'yes')"], show=0.05))
 
@@ -567,18 +599,32 @@ def build_block():
     # previous step's action to have run, so they take ORDER_STEP.
     # The min profit recheck worker exists only while the use flag differs from the slot, so it
     # must be rebuilt after the min profit is set: that step lasts WORKER_BUILD.
-    steps = [fire("tot_load_reset", "tot_reset", ORDER_STEP)]
-    # Empties the editor in one step: the calls run in order within the callback.
-    steps += [("tot_load_remove", ORDER_STEP, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
-    steps += [fire("tot_load_markets", "tot_markets", ORDER_STEP),
-              fire("tot_load_markets_final", "tot_markets_final", ORDER_STEP)]
-    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}", ORDER_STEP) for i in range(1, ENTRY_POSITIONS + 1)]
-    steps += [fire("tot_load_capacity_mode", "tot_cap_mode", ORDER_STEP),
-              fire("tot_load_capacity", "tot_cap_value", ORDER_STEP),
-              fire("tot_load_min_profit_use", "tot_mp_use", ORDER_STEP),
-              fire("tot_load_min_profit", "tot_mp_value", ORDER_STEP),
-              fire("tot_load_min_profit_recheck", "tot_mp_use", WORKER_BUILD)]
-    driver("load", chain(steps, "tot_load_done", done=ORDER_STEP))
+    # The entries take one step per position (states triggered in the same frame don't run in
+    # trigger or file order), so each load version adds only the positions it covers.
+    for size in LOAD_SIZES:
+        steps = [fire("tot_load_reset", "tot_reset", ORDER_STEP)]
+        steps += [fire("tot_load_remove", "tot_remove", ORDER_STEP)]
+        steps += [fire("tot_load_markets", "tot_markets", ORDER_STEP),
+                  fire("tot_load_markets_final", "tot_markets_final", ORDER_STEP)]
+        steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}", ORDER_STEP) for i in range(1, size + 1)]
+        steps += [fire("tot_load_capacity_mode", "tot_cap_mode", ORDER_STEP),
+                  fire("tot_load_capacity", "tot_cap_value", ORDER_STEP),
+                  fire("tot_load_min_profit_use", "tot_mp_use", ORDER_STEP),
+                  fire("tot_load_min_profit", "tot_mp_value", ORDER_STEP),
+                  fire("tot_load_min_profit_recheck", "tot_mp_use", WORKER_BUILD)]
+        driver(f"And({LOADING}, {V}.HasValue('tot_lsize', {lit(size)}))",
+               chain(steps, "tot_load_done", done=ORDER_STEP))
+
+    # Empties the editor for the load versions, which trigger it: one RemoveGoodsEntry(0) per entry
+    # the editor could hold, run in order within the callback.
+    w("\t\t\t\t\twidget = {\n")
+    w("\t\t\t\t\t\tsize = { 0 0 }\n")
+    w("\t\t\t\t\t\tstate = {\n")
+    w("\t\t\t\t\t\t\tname = tot_remove\n")
+    for _ in range(MAX_ENTRIES):
+        w(f"\t\t\t\t\t\t\ton_finish = \"[{tv}.RemoveGoodsEntry('(int32)0')]\"\n")
+    w("\t\t\t\t\t\t}\n")
+    w("\t\t\t\t\t}\n")
 
     # Name decoder, run once per slot by the decode steps.
     w("\t\t\t\t\twidget = {\n")

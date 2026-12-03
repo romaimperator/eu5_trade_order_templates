@@ -141,6 +141,7 @@ GLOBALS = {
     "GreaterThanOrEqualTo_float": lambda x, y: x >= y, "LessThan_float": lambda x, y: x < y,
     "And": lambda x, y: x and y, "Or": lambda x, y: x or y, "Not": lambda x: not x,
     "EqualTo_int32": lambda x, y: x == y, "Select_int32": lambda c, x, y: x if c else y,
+    "GreaterThan_int32": lambda x, y: x > y, "GetDataModelSize": lambda m: m[1],
     "Add_int32": lambda x, y: x + y,
     "Select_CString": lambda c, x, y: x if c else y, "Concatenate": lambda x, y: x + y,
     "Localize": localize, "SelectLocalization": lambda c, x, y: localize(x if c else y),
@@ -204,6 +205,8 @@ def ev(n):
             return do(actions[name])
         if name in v:
             return v[name]
+        if name == "GetGoodsEntries":
+            return ("model", v["entries"])
         if name.startswith(("Add", "Set", "Toggle")):  # entry and market setters: not modelled
             return do(lambda: None)
         raise Unsupported(name)
@@ -254,23 +257,42 @@ assert len(WORKERS) + len(WRAPPERS) == BLOCK.count("DataModelFirst(GetGlobalList
 SKIPPED = set()
 
 
-def driver_states(action):
-    m = re.search(r"\t{6}visible = \"\[GetVariableSystem\.HasValue\('tot_action', '%s'\)\]\"\n(.*?)\n\t{5}\}\n"
-                  % action, BLOCK, re.S)
-    states = {}
-    for body in re.findall(r"state = \{\n(.*?)\n\t*\}", m.group(1), re.S):
-        name = re.search(r"name = (\w+)", body).group(1)
-        nxt = re.search(r"next = (\w+)", body)
-        states[name] = dict(duration=float(re.search(r"duration = (\S+)", body).group(1)),
-                            start=re.findall(r'on_start = "\[(.*)\]"', body),
-                            finish=re.findall(r'on_finish = "\[(.*)\]"', body),
-                            next=nxt.group(1) if nxt else None)
-    return states
+def parse_drivers():
+    """(visible condition, states) per driver chain. The chain plays while its condition holds."""
+    drivers = []
+    for visible, body in re.findall(r"\t{5}widget = \{\n\t{6}size = \{ 0 0 \}\n\t{6}visible = \"\[([^\n]*)\]\"\n"
+                                    r"(\t{6}state = .*?)\n\t{5}\}\n", BLOCK, re.S):
+        states = {}
+        for sbody in re.findall(r"state = \{\n(.*?)\n\t*\}", body, re.S):
+            name = re.search(r"name = (\w+)", sbody).group(1)
+            nxt = re.search(r"next = (\w+)", sbody)
+            states[name] = dict(duration=float(re.search(r"duration = (\S+)", sbody).group(1)),
+                                start=re.findall(r'on_start = "\[(.*)\]"', sbody),
+                                finish=re.findall(r'on_finish = "\[(.*)\]"', sbody),
+                                next=nxt.group(1) if nxt else None)
+        drivers.append((visible, states))
+    return drivers
 
 
-DRIVERS = {a: driver_states(a) for a in ("save", "load", "delete", "decode")}
-DECODER = re.findall(r'on_finish = "\[(.*)\]"',
-                     re.search(r"name = tot_decode\n((?:\t*on_finish = .*\n)+)", BLOCK).group(1))
+DRIVERS = parse_drivers()
+assert len(DRIVERS) == 3 + len(g.LOAD_SIZES), f"{len(DRIVERS)} driver chains"
+CHAINS = []  # the states each action's chain went through
+
+
+def chain_length(states):
+    name, total = "_show", 0
+    while name:
+        total += states[name]["duration"]
+        name = states[name]["next"]
+    return total
+
+
+# States the drivers trigger that run a list of lines in order: the name decoder and the load's
+# editor emptying.
+TRIGGERED = {name: re.findall(r'on_finish = "\[(.*)\]"', lines)
+             for name, lines in re.findall(r"name = (tot_\w+)\n((?:\t*on_finish = .*\n)+)", BLOCK)}
+assert set(TRIGGERED) == {"tot_decode", "tot_remove"}, sorted(TRIGGERED)
+DECODER = TRIGGERED["tot_decode"]
 assert len(DECODER) == len(g.ALPHABET) + 3 * g.NAME_LEN + 2
 
 
@@ -297,16 +319,17 @@ def run_pending():
 def run_trigger(name):
     """Runs every worker of a triggered state whose condition holds, like the game: all
     conditions are taken before any action runs."""
-    if name == "tot_decode":
-        DECODES.append(S["vars"].get("tot_dec"))
-        for line in DECODER:
+    if name in TRIGGERED:
+        if name == "tot_decode":
+            DECODES.append(S["vars"].get("tot_dec"))
+        for line in TRIGGERED[name]:
             run_line(line)
         return
     todo = []
     for cond, state, action in WORKERS:
         if state != name:
             continue
-        entry_marker = re.fullmatch(r".*\.Pin\('e(\d)_set'\)", action)
+        entry_marker = re.fullmatch(r".*\.Pin\('e(\d+)_set'\)", action)
         try:
             ok = ev(parse(cond))
         except Unsupported as e:
@@ -327,8 +350,12 @@ def run_action_chain():
     action = S["vars"].get("tot_action")
     if not action:
         return
-    states, name = DRIVERS[action], "_show"
+    live = [states for visible, states in DRIVERS if ev(parse(visible))]
+    assert len(live) == 1, f"{len(live)} driver chains play for action {action}"
+    states, name = live[0], "_show"
+    CHAINS.append([])
     while name:
+        CHAINS[-1].append(name)
         st = states[name]
         # The game doesn't play a state reached by next without on_start or on_finish lines.
         assert name == "_show" or st["start"] or st["finish"], f"{action} chain stalls at empty state {name}"
@@ -455,6 +482,43 @@ def help_text():
     return render(HEADER_TEXTS[1])
 
 
+def gated_texts(text):
+    """(visible expressions of the enclosing blocks, body) for each text_single in text."""
+    out, stack = [], []
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        line, stripped = lines[i], lines[i].strip()
+        if stripped == "text_single = {":
+            end = line[:len(line) - len(line.lstrip("\t"))] + "}"
+            j = lines.index(end, i + 1)
+            out.append(([e for block in stack for e in block], "\n".join(lines[i + 1:j]) + "\n"))
+            i = j + 1
+            continue
+        if stripped.startswith("#"):
+            pass
+        elif stripped.endswith("{"):
+            stack.append([])
+        elif stripped.startswith("}"):
+            stack.pop()
+        elif stack and (m := re.fullmatch(r'visible = "\[(.*)\]"', stripped)):
+            stack[-1].append(m.group(1))
+        i += 1
+    return out
+
+
+def header_lines():
+    """The header's visible text lines: status, help and the too-many-entries warning, counting
+    the visibility of the blocks they sit in (the list part shows only while the list is open)."""
+    lines = []
+    for gates, body in gated_texts(HEADER):
+        if not holds(gates + re.findall(r'visible = "\[(.*)\]"', body)):
+            continue
+        key = re.search(r'\btext = "(\w+)"', body)
+        lines.append(localize(key.group(1)) if key else render(re.search(r'raw_text = "(.*)"', body).group(1)))
+    return lines
+
+
 def yes_keys(s):
     return sorted(k for k, v in S["pins"].get(f"tot_slot_{s}", {}).items() if v)
 
@@ -475,6 +539,8 @@ def localization():
     used = set(re.findall(r'text = "(\w+)"', BLOCK)) | set(re.findall(r"'(TOT_\w+)'", BLOCK))
     check(used <= set(LOC), f"localization has every key: missing {sorted(used - set(LOC))}")
     check(set(LOC) <= used, f"every localization key is used: unused {sorted(set(LOC) - used)}")
+    check(str(g.ENTRY_POSITIONS) in localize("TOT_HELP_TOO_MANY"),
+          f"the too-many-entries help names the limit, {g.ENTRY_POSITIONS}: {localize('TOT_HELP_TOO_MANY')}")
 
 
 def wrappers_built():
@@ -628,9 +694,41 @@ def number_round_trips(count=150):
     check(bad == 0, f"capacity / min profit round trips: {len(cases) - bad}/{len(cases)}")
 
 
+def entry_limits():
+    """A template keeps up to ENTRY_POSITIONS entries, the help says so when the editor has more,
+    and Load runs the smallest load version that covers the template's entries."""
+    reset_world()
+    v = S["view"]
+    too_many = localize("TOT_HELP_TOO_MANY")
+    for n in (0, 1, 3, 8, 9, 20, 31, 32, 40):
+        v["entries"] = n
+        # The warning sits outside the list, so it shows with the list closed too.
+        for state in ("closed", "open"):
+            if state == "open" and "tot_list" not in S["vars"]:
+                click("Show templates")
+            check((too_many in header_lines()) == (n > g.ENTRY_POSITIONS),
+                  f"too-many warning shown with {n} entries, list {state}: {n > g.ENTRY_POSITIONS}")
+        click("Save", 4)
+        if visible_button("Overwrite?", 4):
+            click("Overwrite?", 4)
+        kept = min(n, g.ENTRY_POSITIONS)
+        markers = sorted(int(k[1:-4]) for k in yes_keys(4) if re.fullmatch(r"e\d+_set", k))
+        shown = f", {kept} {'entry' if kept == 1 else 'entries'},"
+        check(markers == list(range(1, kept + 1)) and shown in row_text(4),
+              f"an editor with {n} entries saves {kept}: {row_text(4)}")
+        click("Load", 4)
+        adds = [st for st in CHAINS[-1] if st.startswith("tot_load_add_")]
+        size = next(sz for sz in g.LOAD_SIZES if sz >= kept)
+        version = next(st for vis, st in DRIVERS if f"'tot_lsize', '{size}'" in vis)
+        check(adds == [f"tot_load_add_{i}" for i in range(1, size + 1)],
+              f"loading {kept} entries runs the {size}-position load: {len(adds)} add steps, "
+              f"{chain_length(version):.2f} s")
+
+
 if __name__ == "__main__":
     localization()
     scenario()
     number_round_trips()
+    entry_limits()
     print(f"\n{FAILS} failed. Not simulated (entries and markets): {', '.join(sorted(SKIPPED))}")
     sys.exit(1 if FAILS else 0)

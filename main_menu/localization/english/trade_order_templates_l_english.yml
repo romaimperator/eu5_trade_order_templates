@@ -13,6 +13,7 @@
  TOT_HELP: "Type a name (letters, digits, space - _ .), then Save to a slot. With no name typed, Save keeps the old name."
  TOT_HELP_NAME_OK: "Save will store this name."
  TOT_HELP_NAME_LOST: "Name not tracked (pasted or edited mid-name), press Clear and type it again."
+ TOT_HELP_TOO_MANY: "@warning_icon! #R This order has more than 32 entries: Save keeps the first 32.#!"
 
  TOT_LOAD: "Load"
  TOT_SAVE: "Save"
