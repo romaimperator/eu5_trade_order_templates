@@ -27,8 +27,12 @@ ENTRY_POSITIONS = 8
 # once per direction plus the Any entries, 157 with the 75 vanilla goods, so 200 leaves room for
 # goods from other mods. Each call removes the first entry; calls on an empty editor do nothing.
 MAX_ENTRIES = 200
-# Length in seconds of driver steps that only need to stay in order; see the load chain.
-LOAD_STEP = 0.05
+# Length in seconds of driver steps that only need to stay in order: about three frames at 60 fps.
+ORDER_STEP = 0.05
+# Seconds a driver chain waits before its first trigger fires, for the action's workers to be
+# built once the action is set; also the time given to workers rebuilt after a step changes what
+# they depend on. Tested in game: the delete clear and the save's bit workers.
+WORKER_BUILD = 0.1
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
 # Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
 # order doesn't have yet, so hovering the card of a new order floods error.log with "No context
@@ -332,7 +336,7 @@ def state_lines(name, duration, start=(), finish=(), nxt=None):
     return lines
 
 
-def chain(steps, done_name, done_start=(), show=0.3, done=0.1):
+def chain(steps, done_name, done_start=(), show=WORKER_BUILD, done=0.1):
     """Driver states for (name, duration, on_start lines, on_finish lines) steps, then a done
     state that clears the action after `done` seconds. The game doesn't play a state reached by
     next that has no on_start or on_finish ("Animation triggered has no valid state properties")
@@ -528,27 +532,27 @@ def build_block():
         block(out, 6, lines)
         w("\t\t\t\t\t}\n")
 
-    names_step = decode_step("tot_names", SLOT_NUM, COL, 0.1)
+    names_step = decode_step("tot_names", SLOT_NUM, COL, ORDER_STEP)
     # Save: work out the number bits into GUI variables, clear the slot, write the editor's state,
     # the typed name and the bits, then read the slot's name back for the list and empty the
     # name box. Triggered states run on a later frame, and two fired in the same frame can run in
     # either order (the decoder first), so the clear and the write fire as their steps start and
     # each step's duration separates them from the next. The bit workers exist only for set
-    # bits, so the clear step's duration also lets them be built before the write.
-    save_steps = [("tot_save_numbers", 0.05, [], bit_lines()),
-                  ("tot_save_clear", 0.1, [trigger("tot_clear")], []),
-                  ("tot_save_write", 0.1, [trigger("tot_write")], []),
+    # bits, so the clear step lasts WORKER_BUILD to let them be built before the write; the
+    # other steps only need to stay in order.
+    save_steps = [("tot_save_numbers", ORDER_STEP, [], bit_lines()),
+                  ("tot_save_clear", WORKER_BUILD, [trigger("tot_clear")], []),
+                  ("tot_save_write", ORDER_STEP, [trigger("tot_write")], []),
                   names_step]
-    driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING))
+    driver("save", chain(save_steps, "tot_save_done", CLEAR_TRACKING, done=ORDER_STEP))
 
     # Delete: clear the slot, then read its name back. Triggered states run on a later frame, so
     # the clear fires as its step starts and the step's duration lets the clear workers unpin the
-    # name before the decoder reads it. The clear workers exist once the action is set, and
-    # 0.1 s is enough to build them (the save's bit workers get the same), so the first wait is
-    # 0.1 s; the other steps only need to stay in order, so they take LOAD_STEP.
-    driver("delete", chain([("tot_delete_clear", LOAD_STEP, [trigger("tot_clear")], []),
-                            decode_step("tot_names", SLOT_NUM, COL, LOAD_STEP)],
-                           "tot_delete_done", show=0.1, done=LOAD_STEP))
+    # name before the decoder reads it. The steps only need to stay in order, so they take
+    # ORDER_STEP.
+    driver("delete", chain([("tot_delete_clear", ORDER_STEP, [trigger("tot_clear")], []),
+                            decode_step("tot_names", SLOT_NUM, COL, ORDER_STEP)],
+                           "tot_delete_done", done=ORDER_STEP))
 
     # Reading the names uses no workers, so it needs no wait for them to be built.
     driver("decode", chain([decode_step(f"tot_decode_{s}", lit(s), lit(f"tot_slot_{s}"), 0.05)
@@ -560,21 +564,21 @@ def build_block():
     # converts or resets a value can't undo it; setting the min profit is followed by a second
     # use check in case it switches min profit on.
     # A step's trigger runs on a later frame, during the next step. Most load steps only need the
-    # previous step's action to have run, so they take LOAD_STEP (about three frames at 60 fps).
+    # previous step's action to have run, so they take ORDER_STEP.
     # The min profit recheck worker exists only while the use flag differs from the slot, so it
-    # must be rebuilt after the min profit is set: that step keeps 0.1 s.
-    steps = [fire("tot_load_reset", "tot_reset", LOAD_STEP)]
+    # must be rebuilt after the min profit is set: that step lasts WORKER_BUILD.
+    steps = [fire("tot_load_reset", "tot_reset", ORDER_STEP)]
     # Empties the editor in one step: the calls run in order within the callback.
-    steps += [("tot_load_remove", LOAD_STEP, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
-    steps += [fire("tot_load_markets", "tot_markets", LOAD_STEP),
-              fire("tot_load_markets_final", "tot_markets_final", LOAD_STEP)]
-    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}", LOAD_STEP) for i in range(1, ENTRY_POSITIONS + 1)]
-    steps += [fire("tot_load_capacity_mode", "tot_cap_mode", LOAD_STEP),
-              fire("tot_load_capacity", "tot_cap_value", LOAD_STEP),
-              fire("tot_load_min_profit_use", "tot_mp_use", LOAD_STEP),
-              fire("tot_load_min_profit", "tot_mp_value", LOAD_STEP),
-              fire("tot_load_min_profit_recheck", "tot_mp_use", 0.1)]
-    driver("load", chain(steps, "tot_load_done"))
+    steps += [("tot_load_remove", ORDER_STEP, [], [f"{tv}.RemoveGoodsEntry('(int32)0')"] * MAX_ENTRIES)]
+    steps += [fire("tot_load_markets", "tot_markets", ORDER_STEP),
+              fire("tot_load_markets_final", "tot_markets_final", ORDER_STEP)]
+    steps += [fire(f"tot_load_add_{i}", f"tot_add_{i}", ORDER_STEP) for i in range(1, ENTRY_POSITIONS + 1)]
+    steps += [fire("tot_load_capacity_mode", "tot_cap_mode", ORDER_STEP),
+              fire("tot_load_capacity", "tot_cap_value", ORDER_STEP),
+              fire("tot_load_min_profit_use", "tot_mp_use", ORDER_STEP),
+              fire("tot_load_min_profit", "tot_mp_value", ORDER_STEP),
+              fire("tot_load_min_profit_recheck", "tot_mp_use", WORKER_BUILD)]
+    driver("load", chain(steps, "tot_load_done", done=ORDER_STEP))
 
     # Name decoder, run once per slot by the decode steps.
     w("\t\t\t\t\twidget = {\n")

@@ -2139,7 +2139,7 @@ lateralview = {
 						visible = "[GetVariableSystem.HasValue('tot_action', 'save')]"
 						state = {
 							name = _show
-							duration = 0.3
+							duration = 0.1
 							next = tot_save_numbers
 						}
 						state = {
@@ -2203,13 +2203,13 @@ lateralview = {
 						}
 						state = {
 							name = tot_save_write
-							duration = 0.1
+							duration = 0.05
 							on_start = "[PdxGuiTriggerAllAnimations('tot_write')]"
 							next = tot_names
 						}
 						state = {
 							name = tot_names
-							duration = 0.1
+							duration = 0.05
 							on_start = "[GetVariableSystem.Set('tot_dec', GetVariableSystem.Get('tot_slot'))]"
 							on_start = "[GetVariableSystem.Set('tot_dcol', GetVariableSystem.Get('tot_col'))]"
 							on_start = "[PdxGuiTriggerAllAnimations('tot_decode')]"
@@ -2217,7 +2217,7 @@ lateralview = {
 						}
 						state = {
 							name = tot_save_done
-							duration = 0.1
+							duration = 0.05
 							on_start = "[GetVariableSystem.Clear('tot_nnew')]"
 							on_start = "[GetVariableSystem.Clear('tot_nold')]"
 							on_start = "[GetVariableSystem.Clear('tot_nlen')]"
@@ -2417,7 +2417,7 @@ lateralview = {
 						visible = "[GetVariableSystem.HasValue('tot_action', 'load')]"
 						state = {
 							name = _show
-							duration = 0.3
+							duration = 0.1
 							next = tot_load_reset
 						}
 						state = {
@@ -2723,7 +2723,7 @@ lateralview = {
 						}
 						state = {
 							name = tot_load_done
-							duration = 0.1
+							duration = 0.05
 							on_finish = "[GetVariableSystem.Clear('tot_action')]"
 						}
 					}
