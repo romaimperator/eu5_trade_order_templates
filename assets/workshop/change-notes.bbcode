@@ -1,5 +1,6 @@
 ﻿# v0.1.0:
 - First release
 - Adds a Templates section to the trade order editor with 10 named slots: Save stores the order you're editing, Load fills the editor from a slot in any game, and Delete empties it
-- A template stores the goods entries in their order (up to 8), the focus, the import and export markets (Any Market, market groups or Custom Selection), the capacity as a percentage or an amount, and the min profit and whether it's on
+- A template stores the goods entries in their order (up to 32), the focus, the import and export markets (Any Market, market groups or Custom Selection), the capacity as a percentage or an amount, and the min profit and whether it's on
+- An order with more than 32 goods entries shows a red warning under the Show Templates button, even with the templates closed, since Save keeps only the first 32
 - Fix the vanilla trade order editor flooding error.log while you hover the card of a new, unsaved order
