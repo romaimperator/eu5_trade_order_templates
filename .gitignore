@@ -17,3 +17,4 @@ launch.json
 /bug-reporter/worker/node_modules/
 /bug-reporter/.wrangler/
 /bug-reporter/dist/
+node_modules/

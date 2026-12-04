@@ -1,0 +1,11 @@
+{
+  "name": "trade-order-templates-thumbnail",
+  "private": true,
+  "description": "Draws the Workshop thumbnails from the game's art and fonts.",
+  "type": "commonjs",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@napi-rs/image": "^1.16.0",
+    "dds-ktx-parser": "^2.0.0"
+  }
+}
