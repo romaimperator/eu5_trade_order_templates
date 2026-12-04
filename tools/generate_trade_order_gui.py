@@ -20,7 +20,9 @@ Rerun it against the new vanilla file after each game patch: the mod replaces th
 import re
 import sys
 
-SLOTS = 10
+SLOTS = 20
+# The slot list scrolls inside a box this many pixels tall, about 10 rows.
+SLOT_LIST_HEIGHT = 360
 NAME_LEN = 20
 ENTRY_POSITIONS = 32
 # Load adds one entry position per step, so it has a version per LOAD_SIZE positions and the Load
@@ -438,48 +440,48 @@ def slot_row(out, s):
     pct = pinned(lit("cap_pct"), pin)
     cap = saved_magnitude("cap", pin)
 
-    out.append("\t\t\t\t\thbox = {\n")
-    out.append("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
-    out.append("\t\t\t\t\t\tspacing = 4\n")
-    out.append("\t\t\t\t\t\tvbox = {\n")
+    out.append("\t\t\t\t\t\thbox = {\n")
     out.append("\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
-    text_line(out, 7, title)
-    out.append("\t\t\t\t\t\t\thbox = {\n")
+    out.append("\t\t\t\t\t\t\tspacing = 4\n")
+    out.append("\t\t\t\t\t\t\tvbox = {\n")
     out.append("\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
-    out.append(f"\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
+    text_line(out, 8, title)
+    out.append("\t\t\t\t\t\t\t\thbox = {\n")
+    out.append("\t\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    out.append(f"\t\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
     # Entries fill the positions from 1, so one entry means position 1 is used and 2 isn't.
     one = f"And({pinned(lit('e1_set'), pin)}, Not({pinned(lit('e2_set'), pin)}))"
     entries = f"SelectLocalization({one}, 'TOT_ENTRY', 'TOT_ENTRIES')"
-    text_line(out, 8, f"[{focus}], [{count}] [{entries}], ", fontsize=12, expand=False)
+    text_line(out, 9, f"[{focus}], [{count}] [{entries}], ", fontsize=12, expand=False)
     # Each decoded number appears once per row; the sign and unit are separate selects.
-    text_line(out, 8, f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]",
+    text_line(out, 9, f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]",
               fontsize=12, expand=False)
-    text_line(out, 8, f", [{loc('TOT_MIN_PROFIT')}] [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
+    text_line(out, 9, f", [{loc('TOT_MIN_PROFIT')}] [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
                       f"[{saved_magnitude('mp', pin)}|2]", fontsize=12,
               visible=pinned(lit("mp_use"), pin), expand=False)
-    out.append("\t\t\t\t\t\t\t\texpand = {}\n")
+    out.append("\t\t\t\t\t\t\t\t\texpand = {}\n")
+    out.append("\t\t\t\t\t\t\t\t}\n")
     out.append("\t\t\t\t\t\t\t}\n")
-    out.append("\t\t\t\t\t\t}\n")
 
     clear_last = f"{V}.Clear(Select_CString({V}.HasValue('tot_last', '{s}'), 'tot_last', 'tot_junk'))"
     confirm_save = f"{V}.HasValue('tot_confirm', 'save{s}')"
     confirm_delete = f"{V}.HasValue('tot_confirm', 'delete{s}')"
-    button(out, 6, "TOT_LOAD", 60, enabled=f"And({IDLE}, {saved})",
+    button(out, 7, "TOT_LOAD", 60, enabled=f"And({IDLE}, {saved})",
            onclicks=select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Clear('tot_list')",
                                       f"{V}.Set('tot_lsize', {load_size(pin)})",
                                       f"{V}.Set('tot_action', 'load')"])
     save_now = select_slot(s) + [f"{V}.Set('tot_last', '{s}')", f"{V}.Set('tot_action', 'save')"]
     # Saving over a saved slot asks once more.
-    button(out, 6, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"Not({saved})", onclicks=save_now)
-    button(out, 6, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, Not({confirm_save}))",
+    button(out, 7, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"Not({saved})", onclicks=save_now)
+    button(out, 7, "TOT_SAVE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, Not({confirm_save}))",
            onclicks=[f"{V}.Set('tot_confirm', 'save{s}')"])
-    button(out, 6, "TOT_OVERWRITE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, {confirm_save})",
+    button(out, 7, "TOT_OVERWRITE", 90, enabled=f"And({IDLE}, {CAN_SAVE})", visible=f"And({saved}, {confirm_save})",
            onclicks=save_now)
-    button(out, 6, "TOT_DELETE", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=f"Not({confirm_delete})",
+    button(out, 7, "TOT_DELETE", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=f"Not({confirm_delete})",
            onclicks=[f"{V}.Set('tot_confirm', 'delete{s}')"])
-    button(out, 6, "TOT_DELETE_CONFIRM", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=confirm_delete,
+    button(out, 7, "TOT_DELETE_CONFIRM", 70, enabled=f"And({IDLE}, And({saved}, {DECODED}))", visible=confirm_delete,
            onclicks=select_slot(s) + [clear_last, f"{V}.Set('tot_action', 'delete')"])
-    out.append("\t\t\t\t\t}\n")
+    out.append("\t\t\t\t\t\t}\n")
 
 
 def build_ui(out):
@@ -544,8 +546,24 @@ def build_ui(out):
     help_text = (f"Localize(Select_CString({TYPED}, Select_CString({NAME_OK}, 'TOT_HELP_NAME_OK', "
                  f"'TOT_HELP_NAME_LOST'), 'TOT_HELP'))")
     text_line(out, 5, f"[{help_text}]", fontsize=12)
+    # The rows scroll in a box SLOT_LIST_HEIGHT tall, so more slots don't push the editor down.
+    # The scrollbar overlays the right edge, so the rows keep a margin clear of it.
+    w("\t\t\t\t\tscrollvbox = {\n")
+    w("\t\t\t\t\t\tname = \"tot_slot_list\"\n")
+    w("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    w("\t\t\t\t\t\tset_parent_dimension_to_minimum = height\n")
+    w(f"\t\t\t\t\t\tmaximumsize = {{ -1 {SLOT_LIST_HEIGHT} }}\n")
+    w("\t\t\t\t\t\talwaystransparent = no\n")
+    w("\t\t\t\t\t\tmargin_right = 16\n")
+    w("\t\t\t\t\t\tspacing = 4\n")
+    w("\t\t\t\t\t\tscrollbar_vertical = {\n")
+    w("\t\t\t\t\t\t\tScrollbarVertical = {\n")
+    w("\t\t\t\t\t\t\t\tparentanchor = right\n")
+    w("\t\t\t\t\t\t\t}\n")
+    w("\t\t\t\t\t\t}\n")
     for s in range(1, SLOTS + 1):
         slot_row(out, s)
+    w("\t\t\t\t\t}\n")
     w("\t\t\t\t}\n")
 
 

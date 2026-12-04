@@ -1,6 +1,6 @@
 # Trade Order Templates
 
-Adds a Templates section to the trade order editor. Save the order you're editing to one of 10
+Adds a Templates section to the trade order editor. Save the order you're editing to one of 20
 named slots, then load it into any trade order editor later, in this game or another one.
 
 A template stores:
@@ -17,7 +17,7 @@ A template stores:
 ## Using it
 
 Open the trade order editor and click **Show templates**. Each row shows a slot's name and a
-summary with Load, Save and Delete buttons.
+summary with Load, Save and Delete buttons; the list scrolls to show them all.
 
 - **Save** stores the editor's current order in that slot. Type a name first to name or rename
   the slot; with the name box empty, Save keeps the slot's name. Saving over a saved slot asks
@@ -31,7 +31,7 @@ or editing in the middle of a name can't be tracked, and the panel asks you to c
 ## Where templates live
 
 Templates are stored in `pin_collections.txt` in the game's user folder (next to `mod/` and
-`save games/`), one block per slot: `tot_slot_1={ ... }` to `tot_slot_10={ ... }`. They don't
+`save games/`), one block per slot: `tot_slot_1={ ... }` to `tot_slot_20={ ... }`. They don't
 depend on any save, so they carry over to new games. Deleting a slot sets its keys to `no`; the
 game has no way to remove a key, so used keys stay in the file.
 

@@ -3,7 +3,7 @@ generate_trade_order_gui.py builds, without the game.
 
 It parses the generated workers, driver chains, name decoder, buttons and row texts, and runs
 them against a simulated editor, pin collections and GUI variables, using float32 arithmetic
-like the game. It covers names (typing, backspace, paste), the 10 slots, Save / Overwrite? /
+like the game. It covers names (typing, backspace, paste), the slots, Save / Overwrite? /
 Load / Delete?, the row summaries and header, and capacity / min profit round trips. Texts come
 from the English localization file, and every key the section uses must be in it.
 
@@ -626,10 +626,12 @@ def scenario():
           and v["GetUseMinProfit"] and abs(v["GetMinProfit"] + 10.5) < 1e-4, "slot without a name loads")
     check(header_text() == "Last used: 1. Unnamed", "header after loading a slot without a name: " + header_text())
 
+    # The last slot, so the slots added after the first ten are covered too.
+    last = g.SLOTS
     click("Show templates")
     type_text("Zz 9-_.")
-    click("Save", 10)
-    check(row_text(10).startswith("10. Zz 9-_."), "special characters: " + row_text(10))
+    click("Save", last)
+    check(row_text(last).startswith(f"{last}. Zz 9-_."), "special characters: " + row_text(last))
 
     S["pins"]["tot_slot_2"]["e1_need_1"] = True  # the kind of the entry saved above
     click("Delete", 2)
@@ -637,11 +639,11 @@ def scenario():
     click("Delete?", 2)
     check(row_text(2) == "2. Empty" and yes_keys(2) == [],
           f"named slot deleted: {row_text(2)}, keys left yes: {yes_keys(2)}")
-    check(header_text() == "Last used: 10. Zz 9-_.", "header keeps the last used slot: " + header_text())
-    click("Delete", 10)
-    click("Delete?", 10)
-    check(header_text() == "" and row_text(10) == "10. Empty",
-          f"deleting the last used slot clears the header: {header_text()!r}, {row_text(10)}")
+    check(header_text() == f"Last used: {last}. Zz 9-_.", "header keeps the last used slot: " + header_text())
+    click("Delete", last)
+    click("Delete?", last)
+    check(header_text() == "" and row_text(last) == f"{last}. Empty",
+          f"deleting the last used slot clears the header: {header_text()!r}, {row_text(last)}")
     check(row_text(1).startswith("1. Unnamed"), "other slots untouched")
 
     edit("pasted text")
