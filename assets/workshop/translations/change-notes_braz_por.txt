@@ -1,0 +1,5 @@
+- Lançamento inicial
+- Adiciona uma seção de Modelos ao editor de ordens de comércio com 20 espaços nomeados: Salvar armazena a ordem que você está editando, Carregar preenche o editor a partir de um espaço em qualquer jogo, e Excluir o esvazia
+- Um modelo armazena as entradas de mercadorias em sua ordem (até 32), o foco, os mercados de importação e exportação (Qualquer Mercado, grupos de mercado ou Seleção Personalizada), a capacidade como uma porcentagem ou um valor, o lucro mín. e se está ativado
+- Uma ordem com mais de 32 entradas de mercadorias exibe um aviso vermelho sob o botão Mostrar Modelos, mesmo com os modelos fechados, já que Salvar mantém apenas as primeiras 32
+- Corrige o erro do editor de ordens de comércio original que polui o error.log ao passar o mouse sobre o card de uma nova ordem não salva

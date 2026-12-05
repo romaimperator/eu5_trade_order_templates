@@ -1,0 +1,5 @@
+- İlk sürüm
+- Ticaret emri düzenleyicisine 20 isimlendirilmiş yuvaya sahip bir Şablonlar bölümü ekler: Kaydet düzenlediğiniz emri saklar, Yükle herhangi bir oyundaki bir yuvadan düzenleyiciyi doldurur ve Sil yuvayı boşaltır
+- Bir şablon; mal girişlerini sıralarıyla (32 adede kadar), odağı, ithalat ve ihracat pazarlarını (Herhangi Bir Pazar, pazar grupları veya Özel Seçim), yüzde veya miktar olarak kapasiteyi, minimum kârı ve emrin açık olup olmadığını saklar
+- 32'den fazla mal girişi olan bir emirde, Kaydet özelliği yalnızca ilk 32 girişi sakladığı için şablonlar kapalı olsa bile Şablonları Göster düğmesinin altında kırmızı bir uyarı görünür
+- Yeni, kaydedilmemiş bir emrin kartının üzerindeyken orijinal ticaret emri düzenleyicisinin error.log dosyasını şişirmesine neden olan hata düzeltildi

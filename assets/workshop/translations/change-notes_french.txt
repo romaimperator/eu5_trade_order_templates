@@ -1,0 +1,5 @@
+- Première version
+- Ajoute une section Modèles à l'éditeur d'ordres de commerce avec 20 emplacements nommés : Sauvegarder enregistre l'ordre que vous éditez, Charger remplit l'éditeur à partir d'un emplacement dans n'importe quelle partie, et Supprimer le vide
+- Un modèle enregistre les entrées de biens dans leur ordre (jusqu'à 32), la priorité, les marchés d'importation et d'exportation (N'importe quel marché, groupes de marchés ou Sélection personnalisée), la capacité en pourcentage ou en montant, ainsi que le profit min et s'il est activé
+- Un ordre avec plus de 32 entrées de biens affiche un avertissement rouge sous le bouton Afficher modèles, même avec les modèles fermés, car Sauvegarder ne conserve que les 32 premières
+- Correction de l'éditeur d'ordres de commerce vanilla qui inondait le fichier error.log lors du survol de la carte d'un nouvel ordre non sauvegardé
