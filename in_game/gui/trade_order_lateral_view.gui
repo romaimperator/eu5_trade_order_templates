@@ -1153,6 +1153,7 @@ lateralview = {
 						button_regular = {
 							size = { 70 28 }
 							text = "TOT_RESET"
+							tooltip = "TOT_RESET_TT"
 							onclick = "[GetVariableSystem.Clear('tot_action')]"
 							onclick = "[GetVariableSystem.Clear('tot_decoded')]"
 							onclick = "[GetVariableSystem.Clear('tot_list')]"

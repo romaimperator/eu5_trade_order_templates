@@ -397,12 +397,14 @@ def text_line(out, indent, raw, fontsize=None, visible=None, expand=True, key=No
     out.append(f"{t}}}\n")
 
 
-def button(out, indent, key, width, enabled=None, visible=None, onclicks=()):
+def button(out, indent, key, width, enabled=None, visible=None, onclicks=(), tooltip=None):
     """A button labelled with the localization key's text."""
     t = "\t" * indent
     out.append(f"{t}button_regular = {{\n")
     out.append(f"{t}\tsize = {{ {width} 28 }}\n")
     out.append(f"{t}\ttext = \"{key}\"\n")
+    if tooltip:
+        out.append(f"{t}\ttooltip = \"{tooltip}\"\n")
     if visible:
         out.append(f"{t}\tvisible = \"[{visible}]\"\n")
     if enabled:
@@ -514,8 +516,9 @@ def build_ui(out):
     # Escape hatch if a chain ever stalls: the action variable otherwise lasts until restart. It
     # also closes the list and forgets the names, so reopening reads them again, for instance
     # after pin_collections.txt was edited and reloaded with reload_pin_collections.
-    button(out, 6, "TOT_RESET", 70, onclicks=[f"{V}.Clear('tot_action')", f"{V}.Clear('tot_decoded')",
-                                              f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
+    button(out, 6, "TOT_RESET", 70, tooltip="TOT_RESET_TT",
+           onclicks=[f"{V}.Clear('tot_action')", f"{V}.Clear('tot_decoded')",
+                     f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])
     w("\t\t\t\t\t}\n")
     # Save keeps the first ENTRY_POSITIONS entries; say so when the editor has more.
     too_many = f"GreaterThan_int32(GetDataModelSize({TV}.GetGoodsEntries), '(int32){ENTRY_POSITIONS}')"

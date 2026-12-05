@@ -2,6 +2,7 @@
  TOT_SHOW_TEMPLATES: "Show templates"
  TOT_HIDE_TEMPLATES: "Hide templates"
  TOT_RESET: "Reset"
+ TOT_RESET_TT: "Click if the panel gets stuck: if it keeps showing Saving..., Loading..., Deleting... or Reading names... for more than a few seconds and the slot buttons stay greyed out, Reset fixes it.\n\nIt also closes the list and reloads the slot names. Saved templates and the order you're editing aren't changed."
  TOT_LAST_USED: "Last used:"
  TOT_WORKING_SAVE: "Saving..."
  TOT_WORKING_LOAD: "Loading..."
