@@ -1,0 +1,58 @@
+===WORKSHOP_TITLE===
+貿易指令テンプレート / Trade Order Templates
+===WORKSHOP_DESCRIPTION===
+[i]You are on the machine-translated Japanese page. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=$item-id$&l=english]Click here for the Native English Page.[/url][/i]
+
+[quote]
+[h1]Trade Order Templates[/h1]
+編集中の貿易指令（Trade Order）を名前付きのテンプレートとして保存し、後で同じゲーム内または別のゲームの貿易指令エディターに読み込むことができます。キャンペーンごとに設定し直すのではなく、お気に入りの指令を一度だけ設定して使い回しましょう。
+
+[h1]Features[/h1]
+[list]
+ [*][b]テンプレートセクション[/b]: 貿易指令エディターに[b]Show templates（テンプレートを表示）[/b]ボタンを追加します。これをクリックすると20個のテンプレートスロットがスクロールリストで表示され、各スロットに読み込み（Load）、保存（Save）、削除（Delete）ボタンが配置されています。
+ [*][b]名前付きテンプレート[/b]: 保存前に名前を入力することで、スロットに名前を付けたり変更したりできます。各行にはテンプレート名と、保存された指令の概要（フォーカス、エントリー数、キャパシティ、最小利益）が表示されます。
+ [*][b]ゲームを跨いで保持[/b]: テンプレートはセーブデータとは別に保存されるため、Mod導入前に開始したセーブデータを含むすべてのキャンペーンで利用可能です。
+ [*][b]誤操作による上書きを防止[/b]: テンプレートの上書き保存や削除を行う際は、確認のため2回クリックが求められます。
+[/list]
+
+[h1]What a Template Stores[/h1]
+[list]
+ [*]最大32個までの貿易品エントリー（順序通り）：特定の貿易品および「Any」エントリー（Any Import, Any Export, Any Construction Need, Any Building Need, Any Pop Need, Any Food）
+ [*]フォーカス（Focus）：利益フォーカス（Profit Focus）、食料フォーカス（Food Focus）、または不足フォーカス（Shortage Focus）
+ [*]輸入および輸出市場：Any Market、市場グループ（Owned, Domestic, Subject, Colonial, Institution Sources）、またはカスタム選択（Custom Selection）
+ [*]キャパシティ（Capacity）：パーセンテージまたは数値
+ [*]最小利益（Min. Profit）：設定値および有効/無効の状態
+[/list]
+
+[h1]How to Use[/h1]
+[olist]
+ [*]エディターで貿易指令を設定します。
+ [*][b]Show templates[/b]をクリックし、名前を入力して、空いているスロットの[b]Save[/b]をクリックします。
+ [*]後で任意の貿易指令エディターを開き、テンプレートを表示して、該当するスロットの[b]Load[/b]をクリックします。内容を確認し、通常通りに適用してください。
+[/olist]
+
+[h1]Limits[/h1]
+[list]
+ [*]名前には英数字、スペース、および - _ . が使用可能です（最大20文字）。名前は直接入力してください。貼り付けたテキストや、名前の途中で編集を行った場合は読み取れないため、パネルの指示に従ってボックスをクリアし、再度入力してください。
+ [*]「カスタム選択（Custom Selection）」で保存されたテンプレートを読み込むと、カスタム選択は有効になりますが、選択した市場自体は保存されないため、読み込み後に再度選択してください。
+ [*]キャパシティと最小利益は小数点第3位まで保存されます。
+[/list]
+
+[h1]Compatibility[/h1]
+[list]
+ [*]既存のセーブデータで動作します。
+ [*]アイアンマンモード/実績解除とは互換性がありません。
+ [*]ゲームの貿易指令エディターファイル（trade_order_lateral_view.gui）を置き換えるため、同じファイルを置き換える他のModと競合します。Glorp UIおよびCommunity Mod Frameworkとは競合しません。
+[/list]
+
+[h1]FAQ[/h1]
+[b]テンプレートはどこに保存されますか？[/b]
+ ゲームのユーザーフォルダ（Documents/Paradox Interactive/Europa Universalis V）内にある、Modおよびセーブデータフォルダと同じ階層の pin_collections.txt に保存されます。セーブデータ内ではなく、PC上に保存されます。
+
+[b]テンプレートを読み込むと、すぐに指令が適用されますか？[/b]
+ いいえ。読み込み（Load）はエディターにテンプレートの設定を反映させるだけです。内容を確認し、手動で設定したときと同様に指令を適用してください。
+
+[h1]Change Log[/h1]
+ワークショップページの[url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]変更履歴（Change Notes）[/url]を参照してください。
+[/quote]
+

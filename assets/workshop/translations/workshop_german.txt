@@ -1,0 +1,58 @@
+===WORKSHOP_TITLE===
+Handelsauftrags-Vorlagen / Trade Order Templates
+===WORKSHOP_DESCRIPTION===
+[i]You are on the machine-translated German page. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=$item-id$&l=english]Click here for the Native English Page.[/url][/i]
+
+[quote]
+[h1]Trade Order Templates[/h1]
+Speichere den Handelsauftrag, den du gerade bearbeitest, als benannte Vorlage und lade ihn später in jedem Handelsauftrags-Editor wieder auf – in diesem oder in einem zukünftigen Spiel. Richte deine bevorzugten Aufträge nur einmal ein, anstatt sie in jeder Kampagne neu erstellen zu müssen.
+
+[h1]Features[/h1]
+[list]
+ [*][b]Vorlagen-Bereich[/b]: Fügt dem Handelsauftrags-Editor eine Schaltfläche [b]Vorlagen anzeigen[/b] hinzu. Diese öffnet eine scrollbare Liste mit 20 Vorlagen-Slots, die jeweils über Schaltflächen zum Laden, Speichern und Löschen verfügen.
+ [*][b]Benannte Vorlagen[/b]: Gib vor dem Speichern einen Namen ein, um einen Slot zu benennen oder umzubenennen. Jede Zeile zeigt den Namen der Vorlage und eine Zusammenfassung des gespeicherten Auftrags: Fokus, Anzahl der Einträge, Kapazität und Mindestprofit.
+ [*][b]Über Spielgrenzen hinweg erhalten[/b]: Vorlagen werden außerhalb deiner Spielstände gespeichert und sind daher in jeder Kampagne verfügbar, auch in Spielständen, die vor der Installation der Mod gestartet wurden.
+ [*][b]Keine versehentlichen Überschreibungen[/b]: Das Überschreiben oder Löschen einer Vorlage erfordert eine Bestätigung durch einen zweiten Klick.
+[/list]
+
+[h1]Was eine Vorlage speichert[/h1]
+[list]
+ [*]Handelsgut-Einträge in ihrer Reihenfolge, bis zu 32: spezifische Handelsgüter und die „Beliebigen“-Einträge (Beliebiger Import, Beliebiger Export, Beliebiger Konstruktionsbedarf, Beliebiger Gebäudebedarf, Beliebiger Bevölkerungsbedarf, Beliebige Nahrung)
+ [*]Fokus: Profit-Fokus, Nahrungs-Fokus oder Knappheits-Fokus
+ [*]Import- und Exportmärkte: Beliebiger Markt, Marktgruppen (Eigen, Inländisch, Vasall, Kolonial, Institutionsquellen) oder Benutzerdefinierte Auswahl
+ [*]Kapazität, als Prozentsatz oder als absoluter Wert
+ [*]Mindestprofit und ob dieser aktiviert ist
+[/list]
+
+[h1]Anleitung zur Nutzung[/h1]
+[olist]
+ [*]Richte einen Handelsauftrag im Editor ein.
+ [*]Klicke auf [b]Vorlagen anzeigen[/b], gib einen Namen ein und klicke bei einem freien Slot auf [b]Speichern[/b].
+ [*]Öffne später in einem beliebigen Handelsauftrags-Editor die Vorlagen und klicke beim entsprechenden Slot auf [b]Laden[/b]. Überprüfe den Auftrag und wende ihn wie gewohnt an.
+[/olist]
+
+[h1]Einschränkungen[/h1]
+[list]
+ [*]Namen können Buchstaben, Ziffern, Leerzeichen sowie - _ . enthalten (bis zu 20 Zeichen). Bitte tippe den Namen ein: eingefügter Text oder Bearbeitungen mitten in einem Namen können nicht gelesen werden; das Panel fordert dich dann auf, das Feld zu leeren und den Namen erneut einzutippen.
+ [*]Eine Vorlage, die mit „Benutzerdefinierter Auswahl“ gespeichert wurde, wird mit aktivierter „Benutzerdefinierter Auswahl“ geladen, aber die gewählten Märkte werden nicht gespeichert. Wähle diese nach dem Laden bitte erneut aus.
+ [*]Kapazität und Mindestprofit werden auf drei Dezimalstellen genau gespeichert.
+[/list]
+
+[h1]Kompatibilität[/h1]
+[list]
+ [*]Funktioniert in bestehenden Spielständen.
+ [*]Nicht kompatibel mit Ironman/Achievements.
+ [*]Ersetzt die Datei des Handelsauftrags-Editors des Spiels (trade_order_lateral_view.gui) und kollidiert daher mit anderen Mods, die dieselbe Datei ersetzen. Glorp UI und das Community Mod Framework ändern diese Datei nicht.
+[/list]
+
+[h1]FAQ[/h1]
+[b]Wo werden meine Vorlagen gespeichert?[/b]
+In der Datei pin_collections.txt im Benutzerordner des Spiels (Documents/Paradox Interactive/Europa Universalis V), neben den Mod- und Spielstand-Ordnern. Sie werden auf deinem Computer gespeichert, nicht in einem Spielstand.
+
+[b]Wird der Auftrag durch das Laden einer Vorlage direkt angewendet?[/b]
+Nein. „Laden“ füllt den Editor mit den Einstellungen der Vorlage. Überprüfe diese und wende den Auftrag auf die gleiche Weise an, wie du es bei einem manuell erstellten Auftrag tun würdest.
+
+[h1]Change Log[/h1]
+Siehe die [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Änderungshistorie auf der Workshop-Seite[/url].
+[/quote]
+

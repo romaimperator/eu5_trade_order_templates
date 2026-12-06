@@ -1,0 +1,58 @@
+===WORKSHOP_TITLE===
+Ticaret Emri Şablonları / Trade Order Templates
+===WORKSHOP_DESCRIPTION===
+[i]You are on the machine-translated Turkish page. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=$item-id$&l=english]Click here for the Native English Page.[/url][/i]
+
+[quote]
+[h1]Ticaret Emri Şablonları (Trade Order Templates)[/h1]
+Düzenlediğiniz ticaret emrini isimlendirilmiş bir şablon olarak kaydedin ve daha sonra bu oyunda veya bir sonrakinde herhangi bir ticaret emri düzenleyicisine yükleyin. Favori emirlerinizi her seferinde yeniden oluşturmak yerine bir kez kurun.
+
+[h1]Özellikler[/h1]
+[list]
+ [*][b]Şablonlar bölümü[/b]: Ticaret emri düzenleyicisine bir [b]Şablonları göster[/b] butonu ekler. Bu buton, her birinde Yükle, Kaydet ve Sil butonları bulunan 20 şablon yuvasından oluşan kaydırılabilir bir liste açar.
+ [*][b]İsimlendirilmiş şablonlar[/b]: Bir yuvayı isimlendirmek veya yeniden adlandırmak için kaydetmeden önce bir isim yazın. Her satır, şablonun adını ve kaydedilen emrin özetini gösterir: odak, giriş sayısı, kapasite ve minimum kâr.
+ [*][b]Oyunlar arası koruma[/b]: Şablonlar kayıt dosyalarınızın dışında saklanır, bu nedenle mod yüklendikten önce başlatılan kayıtlar da dahil olmak üzere her kampanyada kullanılabilirler.
+ [*][b]Yanlışlıkla üzerine yazma engeli[/b]: Bir şablonun üzerine kaydetmek veya bir şablonu silmek ikinci bir onay tıklaması gerektirir.
+[/list]
+
+[h1]Bir Şablon Neleri Kaydeder[/h1]
+[list]
+ [*]Sırasıyla 32 adede kadar mal girişi: belirli mallar ve "Herhangi Bir" girişleri (Herhangi Bir İthalat, Herhangi Bir İhracat, Herhangi Bir İnşaat İhtiyacı, Herhangi Bir Bina İhtiyacı, Herhangi Bir Nüfus İhtiyacı, Herhangi Bir Gıda)
+ [*]Odak: Kâr Odağı, Gıda Odağı veya Kıtlık Odağı
+ [*]İthalat ve ihracat pazarları: Herhangi Bir Pazar, pazar grupları (Sahip Olunan, Yerel, Vasal, Koloni, Kurum Kaynakları) veya Özel Seçim
+ [*]Yüzde veya miktar olarak Kapasite
+ [*]Min. Kâr ve bunun açık olup olmadığı
+[/list]
+
+[h1]Nasıl Kullanılır[/h1]
+[olist]
+ [*]Düzenleyicide bir ticaret emri oluşturun.
+ [*][b]Şablonları göster[/b] butonuna tıklayın, bir isim yazın ve boş bir yuvadaki [b]Kaydet[/b] butonuna tıklayın.
+ [*]Daha sonra, herhangi bir ticaret emri düzenleyicisinde şablonları açın ve yuvadaki [b]Yükle[/b] butonuna tıklayın. Emri kontrol edin ve her zamanki gibi uygulayın.
+[/olist]
+
+[h1]Sınırlandırmalar[/h1]
+[list]
+ [*]İsimlerde harfler, rakamlar, boşluklar ve - _ . kullanılabilir (en fazla 20 karakter). İsmi manuel yazın: yapıştırılan metinler ve ismin ortasında yapılan düzenlemeler okunamayabilir; bu durumda panel kutuyu temizleyip tekrar yazmanızı isteyecektir.
+ [*]Özel Seçim ile kaydedilen bir şablon, Özel Seçim açık olarak yüklenir ancak seçtiğiniz pazarlar kaydedilmez, bu nedenle yüklemeden sonra onları tekrar seçin.
+ [*]Kapasite ve minimum kâr 3 ondalık basamağa kadar kaydedilir.
+[/list]
+
+[h1]Uyumluluk[/h1]
+[list]
+ [*]Mevcut kayıt dosyalarında çalışır.
+ [*]Ironman/Başarım uyumlu değildir.
+ [*]Oyunun ticaret emri düzenleyici dosyasını (trade_order_lateral_view.gui) değiştirir, bu nedenle aynı dosyayı değiştiren diğer modlarla çakışır. Glorp UI ve Community Mod Framework bu dosyaya dokunmaz.
+[/list]
+
+[h1]SSS[/h1]
+[b]Şablonlarım nereye kaydediliyor?[/b]
+ Oyunun kullanıcı klasöründeki (Documents/Paradox Interactive/Europa Universalis V), mod ve kayıt dosyaları klasörlerinin yanındaki pin_collections.txt dosyasına. Bunlar bir kayıt dosyasında değil, bilgisayarınızda tutulur.
+
+[b]Bir şablonu yüklemek emri uygular mı?[/b]
+ Hayır. Yükle işlemi, düzenleyiciyi şablonun ayarlarıyla doldurur. Bunları gözden geçirin ve emri, elle kurduğunuz bir emirle aynı şekilde uygulayın.
+
+[h1]Değişim Günlüğü[/h1]
+Atölye sayfasındaki [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Değişim Notlarına[/url] bakın.
+[/quote]
+

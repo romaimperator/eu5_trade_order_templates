@@ -1,0 +1,58 @@
+===WORKSHOP_TITLE===
+Szablony Zleceń Handlowych / Trade Order Templates
+===WORKSHOP_DESCRIPTION===
+[i]You are on the machine-translated Polish page. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=$item-id$&l=english]Click here for the Native English Page.[/url][/i]
+
+[quote]
+[h1]Trade Order Templates[/h1]
+Zapisuj edytowane zlecenia handlowe jako nazwane szablony, a następnie wczytuj je do dowolnego edytora zleceń w tej lub kolejnej rozgrywce. Skonfiguruj swoje ulubione zlecenia raz, zamiast tworzyć je od nowa w każdej kampanii.
+
+[h1]Funkcje[/h1]
+[list]
+ [*][b]Sekcja szablonów[/b]: Dodaje przycisk [b]Pokaż szablony[/b] do edytora zleceń handlowych. Otwiera on przewijaną listę 20 slotów na szablony, z których każdy posiada przyciski Wczytaj, Zapisz i Usuń.
+ [*][b]Nazwane szablony[/b]: Przed zapisaniem wpisz nazwę, aby nazwać lub zmienić nazwę slotu. Każdy wiersz wyświetla nazwę szablonu oraz podsumowanie zapisanego zlecenia: focus, liczbę wpisów, pojemność i minimalny zysk.
+ [*][b]Zachowanie między grami[/b]: Szablony są przechowywane poza plikami zapisu gry, dzięki czemu są dostępne w każdej kampanii, w tym w zapisach rozpoczętych przed instalacją moda.
+ [*][b]Brak przypadkowych nadpisań[/b]: Nadpisanie szablonu lub jego usunięcie wymaga dodatkowego potwierdzenia kliknięciem.
+[/list]
+
+[h1]Co przechowuje szablon[/h1]
+[list]
+ [*]Wpisy towarów w ich kolejności, do 32 pozycji: konkretne towary oraz wpisy „Dowolny” (Dowolny import, Dowolny eksport, Dowolna potrzeba budowlana, Dowolna potrzeba budynku, Dowolna potrzeba populacji, Dowolne jedzenie)
+ [*]Focus: Focus na zysk, Focus na jedzenie lub Focus na niedobory
+ [*]Rynki importu i eksportu: Dowolny rynek, grupy rynków (Własne, Krajowe, Podległe, Kolonialne, Źródła instytucji) lub Wybór niestandardowy
+ [*]Pojemność, jako procent lub konkretna wartość
+ [*]Min. zysk oraz informacja, czy jest on włączony
+[/list]
+
+[h1]Jak używać[/h1]
+[olist]
+ [*]Skonfiguruj zlecenie handlowe w edytorze.
+ [*]Kliknij [b]Pokaż szablony[/b], wpisz nazwę i kliknij [b]Zapisz[/b] w pustym slocie.
+ [*]Później, w dowolnym edytorze zleceń, otwórz szablony i kliknij [b]Wczytaj[/b] w wybranym slocie. Sprawdź zlecenie i zastosuj je w zwykły sposób.
+[/olist]
+
+[h1]Ograniczenia[/h1]
+[list]
+ [*]Nazwy mogą zawierać litery, cyfry, spacje oraz znaki - _ . (do 20 znaków). Wpisuj nazwę ręcznie: wklejony tekst oraz edycje w środku nazwy nie są odczytywane, a panel poprosi o wyczyszczenie pola i ponowne wpisanie nazwy.
+ [*]Szablon zapisany z Wyborem niestandardowym wczytuje się z włączoną opcją Wyboru niestandardowego, ale wybrane rynki nie są zapisywane, więc należy wybrać je ponownie po wczytaniu.
+ [*]Pojemność i minimalny zysk są zapisywane z dokładnością do 3 miejsc po przecinku.
+[/list]
+
+[h1]Kompatybilność[/h1]
+[list]
+ [*]Działa w istniejących zapisach.
+ [*]Nie jest kompatybilny z trybem Ironman/Osiągnięciami.
+ [*]Zastępuje plik edytora zleceń handlowych w grze (trade_order_lateral_view.gui), więc koliduje z innymi modami zastępującymi ten sam plik. Glorp UI oraz Community Mod Framework nie modyfikują tego pliku.
+[/list]
+
+[h1]FAQ[/h1]
+[b]Gdzie zapisywane są moje szablony?[/b]
+ W pliku pin_collections.txt w folderze użytkownika gry (Documents/Paradox Interactive/Europa Universalis V), obok folderów z modami i zapisami gier. Są one przechowywane na Twoim komputerze, a nie w pliku zapisu gry.
+
+[b]Czy wczytanie szablonu automatycznie stosuje zlecenie?[/b]
+ Nie. Funkcja Wczytaj wypełnia edytor ustawieniami z szablonu. Przejrzyj je i zastosuj zlecenie w ten sam sposób, w jaki robisz to przy ręcznej konfiguracji.
+
+[h1]Dziennik zmian[/h1]
+Zobacz [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]notatki o zmianach na stronie warsztatu[/url].
+[/quote]
+

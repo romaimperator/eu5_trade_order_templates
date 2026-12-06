@@ -1,0 +1,58 @@
+===WORKSHOP_TITLE===
+Modelos de Ordens Comerciais / Trade Order Templates
+===WORKSHOP_DESCRIPTION===
+[i]You are on the machine-translated Portuguese (Brazil) page. [url=https://steamcommunity.com/sharedfiles/filedetails/?id=$item-id$&l=english]Click here for the Native English Page.[/url][/i]
+
+[quote]
+[h1]Trade Order Templates[/h1]
+Salve a ordem comercial que você está editando como um template nomeado e, posteriormente, carregue-o em qualquer editor de ordem comercial, seja neste jogo ou no próximo. Configure suas ordens favoritas apenas uma vez, em vez de reconstruí-las a cada campanha.
+
+[h1]Recursos[/h1]
+[list]
+ [*][b]Seção de templates[/b]: Adiciona um botão [b]Mostrar templates[/b] ao editor de ordem comercial. Ele abre uma lista rolável de 20 slots de templates, cada um com botões de Carregar, Salvar e Excluir.
+ [*][b]Templates nomeados[/b]: Digite um nome antes de salvar para nomear ou renomear um slot. Cada linha mostra o nome do template e um resumo da ordem salva: foco, número de entradas, capacidade e lucro mínimo.
+ [*][b]Mantidos entre jogos[/b]: Os templates são armazenados fora dos seus arquivos de save, portanto, estão disponíveis em todas as campanhas, incluindo saves iniciados antes da instalação do mod.
+ [*][b]Sem substituições acidentais[/b]: Salvar sobre um template ou excluí-lo requer um segundo clique para confirmação.
+[/list]
+
+[h1]O que um Template Armazena[/h1]
+[list]
+ [*]Entradas de mercadorias em sua ordem, até 32: mercadorias específicas e as entradas "Qualquer" (Qualquer Importação, Qualquer Exportação, Qualquer Necessidade de Construção, Qualquer Necessidade de Edifício, Qualquer Necessidade de Pop, Qualquer Alimento)
+ [*]Foco: Foco em Lucro, Foco em Alimento ou Foco em Escassez
+ [*]Mercados de importação e exportação: Qualquer Mercado, grupos de mercados (Próprios, Domésticos, Vassalos, Coloniais, Fontes de Instituições) ou Seleção Personalizada
+ [*]Capacidade, como porcentagem ou valor absoluto
+ [*]Lucro Mín., e se ele está ativado
+[/list]
+
+[h1]Como Usar[/h1]
+[olist]
+ [*]Configure uma ordem comercial no editor.
+ [*]Clique em [b]Mostrar templates[/b], digite um nome e clique em [b]Salvar[/b] em um slot vazio.
+ [*]Mais tarde, em qualquer editor de ordem comercial, abra os templates e clique em [b]Carregar[/b] no slot. Verifique a ordem e aplique-a normalmente.
+[/olist]
+
+[h1]Limites[/h1]
+[list]
+ [*]Os nomes podem usar letras, dígitos, espaços e - _ . (até 20 caracteres). Digite o nome: textos colados e edições no meio de um nome não podem ser lidos, e o painel solicitará que você limpe a caixa e digite novamente.
+ [*]Um template salvo com Seleção Personalizada é carregado com a Seleção Personalizada ativada, mas os mercados que você escolheu não são armazenados; portanto, escolha-os novamente após carregar.
+ [*]A capacidade e o lucro mínimo são armazenados com até 3 casas decimais.
+[/list]
+
+[h1]Compatibilidade[/h1]
+[list]
+ [*]Funciona em saves existentes.
+ [*]Não é compatível com Ironman/Conquistas.
+ [*]Substitui o arquivo do editor de ordem comercial do jogo (trade_order_lateral_view.gui), portanto, conflita com outros mods que substituam o mesmo arquivo. Glorp UI e o Community Mod Framework não alteram este arquivo.
+[/list]
+
+[h1]FAQ[/h1]
+[b]Onde meus templates são salvos?[/b]
+ No arquivo pin_collections.txt na pasta de usuário do jogo (Documents/Paradox Interactive/Europa Universalis V), ao lado das pastas de mods e saves. Eles ficam salvos no seu computador, não dentro de um save game.
+
+[b]Carregar um template aplica a ordem?[/b]
+ Não. O comando Carregar preenche o editor com as configurações do template. Revise-as e aplique a ordem da mesma forma que faria com uma configurada manualmente.
+
+[h1]Registro de Alterações[/h1]
+Veja as [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Notas de Alteração na página da oficina[/url].
+[/quote]
+
