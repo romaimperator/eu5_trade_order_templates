@@ -1,5 +1,3 @@
-- Erstveröffentlichung
-- Fügt dem Handelsauftrags-Editor einen Bereich für Vorlagen mit 20 benannten Slots hinzu: „Speichern“ sichert den bearbeiteten Auftrag, „Laden“ füllt den Editor aus einem Slot in jedem beliebigen Spiel und „Löschen“ leert diesen
+- Fügt dem Handelsauftrags-Editor einen Bereich für Vorlagen mit 20 benannten Slots hinzu: „Speichern“ sichert den bearbeiteten Auftrag, „Laden“ füllt den Editor aus einem Slot in jedem beliebigen Spiel und „Löschen“ leert den Slot
 - Eine Vorlage speichert die Handelsgüter-Einträge in ihrer Reihenfolge (bis zu 32), den Fokus, die Import- und Exportmärkte (Beliebiger Markt, Marktgruppen oder Benutzerdefinierte Auswahl), die Kapazität als Prozentsatz oder Betrag sowie den Mindestprofit und ob dieser aktiviert ist
-- Ein Auftrag mit mehr als 32 Handelsgüter-Einträgen zeigt eine rote Warnung unter der Schaltfläche „Vorlagen anzeigen“ an, selbst wenn die Vorlagen geschlossen sind, da „Speichern“ nur die ersten 32 beibehält
-- Behebt den Fehler im Vanilla-Handelsauftrags-Editor, bei dem die error.log geflutet wurde, während man mit der Maus über die Karte eines neuen, nicht gespeicherten Auftrags fuhr
+- Ein Auftrag mit mehr als 32 Handelsgüter-Einträgen zeigt eine Warnung unter der Schaltfläche „Vorlagen anzeigen“ an, da „Speichern“ nur die ersten 32 beibehält

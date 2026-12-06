@@ -1,5 +1,3 @@
-- Primer lanzamiento
-- Añade una sección de Plantillas al editor de órdenes comerciales con 20 espacios nombrados: Guardar almacena la orden que estás editando, Cargar rellena el editor desde un espacio en cualquier partida y Eliminar lo vacía
-- Una plantilla almacena las entradas de mercancías en su orden (hasta 32), el enfoque, los mercados de importación y exportación (Cualquier Mercado, grupos de mercados o Selección Personalizada), la capacidad como porcentaje o cantidad, y el beneficio mínimo y si este está activado
-- Una orden con más de 32 entradas de mercancías muestra una advertencia roja bajo el botón Mostrar Plantillas, incluso con las plantillas cerradas, ya que Guardar solo conserva las primeras 32
-- Corrige el error del editor de órdenes comerciales vanilla que inundaba el error.log al pasar el cursor sobre la tarjeta de una orden nueva y no guardada
+- Añade una sección de Plantillas al editor de órdenes comerciales con 20 espacios nombrados: Guardar almacena la orden que estás editando, Cargar rellena el editor desde un espacio en cualquier partida y Eliminar vacía el espacio
+- Una plantilla almacena las entradas de mercancías en su orden (hasta 32), el enfoque, los mercados de importación y exportación (Cualquier Mercado, grupos de mercados o Selección Personalizada), la capacidad como porcentaje o cantidad, y el beneficio mínimo y si este se encuentra activado
+- Una orden con más de 32 entradas de mercancías muestra una advertencia bajo el botón Mostrar Plantillas, ya que Guardar conserva solo las primeras 32

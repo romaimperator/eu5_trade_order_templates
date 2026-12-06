@@ -1,5 +1,3 @@
-- Pierwsze wydanie
-- Dodaje sekcję Szablonów do edytora zleceń handlowych z 20 nazwanymi slotami: Zapisz przechowuje edytowane zlecenie, Wczytaj wypełnia edytor z wybranego slotu w dowolnej grze, a Usuń go opróżnia
+- Dodaje sekcję Szablonów do edytora zleceń handlowych z 20 nazwanymi slotami: Zapisz przechowuje edytowane zlecenie, Wczytaj wypełnia edytor z wybranego slotu w dowolnej grze, a Usuń opróżnia slot
 - Szablon przechowuje wpisy towarów w ich kolejności (do 32), focus, rynki importu i eksportu (Dowolny Rynek, grupy rynków lub Własny Wybór), pojemność jako procent lub wartość oraz minimalny zysk i informację, czy jest on włączony
-- Zlecenie z więcej niż 32 wpisami towarów wyświetla czerwone ostrzeżenie pod przyciskiem Pokaż Szablony, nawet gdy szablony są zamknięte, ponieważ Zapisz przechowuje tylko pierwsze 32
-- Naprawia błąd w vanilla edytora zleceń handlowych, który zalewał error.log podczas najeżdżania kursorem na kartę nowego, niezapisanego zlecenia
+- Zlecenie z więcej niż 32 wpisami towarów wyświetla ostrzeżenie pod przyciskiem Pokaż Szablony, ponieważ funkcja Zapisz przechowuje tylko pierwsze 32 wpisy

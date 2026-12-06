@@ -1,13 +1,10 @@
 ### Translation ###
 source_language = "english" # Options: english, french, german, spanish, polish, russian, simp_chinese, turkish, braz_por, japanese, korean
 translate_workshop_by_default = true # Auto-translate workshop title/description into other languages. You can also use -wp/--workshop-pages instead.
-translate_change_notes_by_default = false # Should running translate.py translate change notes? You can also use -cn/--change-notes instead.
+translate_change_notes_by_default = true # Should running translate.py translate change notes? You can also use -cn/--change-notes instead.
 translate_submods_by_default = false # Should running translate.py include all submods from submods/? You can also use -s/--submods instead.
-#localization_translator = "gemini-3-flash" # Options: deepl, gemini-3-flash, ollama (a local model; see ollama_model)
 localization_translator = "ollama" # Options: deepl, gemini-3-flash, ollama (a local model; see ollama_model)
-#workshop_title_translator = "gemini-3-flash" # Options: deepl, gemini-3-flash - highly recommended at least for title. But I would also recommend just using Gemini-3-Pro using the website (api has no free requests)
 workshop_title_translator = "ollama" # Options: deepl, gemini-3-flash, ollama (a local model; see ollama_model) - gemini-3-flash highly recommended at least for title. But I would also recommend just using Gemini-3-Pro using the website (api has no free requests)
-#workshop_description_translator = "gemini-3-flash" # Options: deepl, gemini-3-flash - better, but only 20 free requests per day (Each run takes 10 requests per description, and 10 per title)
 workshop_description_translator = "ollama" # Options: deepl, gemini-3-flash, ollama (a local model; see ollama_model) - gemini-3-flash better, but only 20 free requests per day (Each run takes 10 requests per description, and 10 per title)
 gemini_request_interval = 13 # Minimum seconds between Gemini API requests, to stay under the per-minute limit. The Gemini 3 Flash free tier allows 5 requests per minute (12s apart). 0 disables spacing.
 ollama_model = "gemma4:31b" # Model for every translator set to "ollama". Download it first with: ollama pull <model>. TranslateGemma models get their own fixed prompt; any other model gets the matching gemini_*_system_prompt below and gemini_additional_context.
@@ -29,7 +26,7 @@ upload_change_notes_by_default = true # Should running upload.py upload change n
 upload_submods_by_default = false # Should running upload.py upload all submods from submods/? You can also use -s/--submods instead.
 workshop_name = "" # Optional: override the release Workshop title when it should differ from the metadata.json name
 workshop_dev_name = "" # Optional: override dev mod name for upload.py -d/--dev (default: the metadata.json name with " Local" replaced by " Dev"; the id always gets ".dev" in place of ".local")
-workshop_version_card = "1.4" # Optional: untranslated version card added to the Workshop title in every language. Bracket prefix formats: "1.x" for one version, "1.x & 1.y" for two versions, "1.x-1.y" for a version range. Suffix formats appended after the title: "- 1.x" or "- v1.x", optionally with a version name like "- v1.x Pavia"
+workshop_version_card = "" # Optional: untranslated version card added to the Workshop title in every language. Bracket prefix formats: "1.x" for one version, "1.x & 1.y" for two versions, "1.x-1.y" for a version range. Suffix formats appended after the title: "- 1.x" or "- v1.x", optionally with a version name like "- v1.x Pavia"
 
 ### GUI Update ###
 game_directory = "" # Path to EU5 game directory (e.g. "C:/Steam/steamapps/common/Europa Universalis V/game"). Auto-detected if empty.

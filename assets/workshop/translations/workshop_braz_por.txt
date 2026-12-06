@@ -5,22 +5,22 @@ Modelos de Ordens Comerciais / Trade Order Templates
 
 [quote]
 [h1]Trade Order Templates[/h1]
-Salve a ordem comercial que você está editando como um template nomeado e, posteriormente, carregue-o em qualquer editor de ordem comercial, seja neste jogo ou no próximo. Configure suas ordens favoritas apenas uma vez, em vez de reconstruí-las a cada campanha.
+Salve a ordem comercial que você está editando como um template nomeado e, em seguida, carregue-o em qualquer save. Configure suas ordens favoritas apenas uma vez, em vez de reconstruí-las a cada campanha.
 
 [h1]Recursos[/h1]
 [list]
- [*][b]Seção de templates[/b]: Adiciona um botão [b]Mostrar templates[/b] ao editor de ordem comercial. Ele abre uma lista rolável de 20 slots de templates, cada um com botões de Carregar, Salvar e Excluir.
+ [*][b]Seção de templates[/b]: Adiciona um botão [b]Mostrar templates[/b] ao editor de ordens comerciais. Ele abre uma lista rolável de 20 slots de templates, cada um com botões de Carregar, Salvar e Excluir.
  [*][b]Templates nomeados[/b]: Digite um nome antes de salvar para nomear ou renomear um slot. Cada linha mostra o nome do template e um resumo da ordem salva: foco, número de entradas, capacidade e lucro mínimo.
  [*][b]Mantidos entre jogos[/b]: Os templates são armazenados fora dos seus arquivos de save, portanto, estão disponíveis em todas as campanhas, incluindo saves iniciados antes da instalação do mod.
- [*][b]Sem substituições acidentais[/b]: Salvar sobre um template ou excluí-lo requer um segundo clique para confirmação.
+ [*][b]Sem substituições acidentais[/b]: Salvar sobre um template ou excluir um requer um segundo clique.
 [/list]
 
 [h1]O que um Template Armazena[/h1]
 [list]
  [*]Entradas de mercadorias em sua ordem, até 32: mercadorias específicas e as entradas "Qualquer" (Qualquer Importação, Qualquer Exportação, Qualquer Necessidade de Construção, Qualquer Necessidade de Edifício, Qualquer Necessidade de Pop, Qualquer Alimento)
  [*]Foco: Foco em Lucro, Foco em Alimento ou Foco em Escassez
- [*]Mercados de importação e exportação: Qualquer Mercado, grupos de mercados (Próprios, Domésticos, Vassalos, Coloniais, Fontes de Instituições) ou Seleção Personalizada
- [*]Capacidade, como porcentagem ou valor absoluto
+ [*]Mercados de importação e exportação: Qualquer Mercado, grupos de mercados (Próprios, Domésticos, Sujeitos, Coloniais, Fontes de Instituição) ou Seleção Personalizada
+ [*]Capacidade, como porcentagem ou valor
  [*]Lucro Mín., e se ele está ativado
 [/list]
 
@@ -28,21 +28,20 @@ Salve a ordem comercial que você está editando como um template nomeado e, pos
 [olist]
  [*]Configure uma ordem comercial no editor.
  [*]Clique em [b]Mostrar templates[/b], digite um nome e clique em [b]Salvar[/b] em um slot vazio.
- [*]Mais tarde, em qualquer editor de ordem comercial, abra os templates e clique em [b]Carregar[/b] no slot. Verifique a ordem e aplique-a normalmente.
+ [*]Mais tarde, em qualquer editor de ordem comercial, abra os templates e clique em [b]Carregar[/b] no slot. Verifique a ordem e aplique-a como de costume.
 [/olist]
 
 [h1]Limites[/h1]
 [list]
  [*]Os nomes podem usar letras, dígitos, espaços e - _ . (até 20 caracteres). Digite o nome: textos colados e edições no meio de um nome não podem ser lidos, e o painel solicitará que você limpe a caixa e digite novamente.
- [*]Um template salvo com Seleção Personalizada é carregado com a Seleção Personalizada ativada, mas os mercados que você escolheu não são armazenados; portanto, escolha-os novamente após carregar.
+ [*]Um template salvo com Seleção Personalizada é carregado com a Seleção Personalizada ativada, mas os mercados que você escolheu não são armazenados, portanto, escolha-os novamente após carregar.
  [*]A capacidade e o lucro mínimo são armazenados com até 3 casas decimais.
 [/list]
 
 [h1]Compatibilidade[/h1]
 [list]
  [*]Funciona em saves existentes.
- [*]Não é compatível com Ironman/Conquistas.
- [*]Substitui o arquivo do editor de ordem comercial do jogo (trade_order_lateral_view.gui), portanto, conflita com outros mods que substituam o mesmo arquivo. Glorp UI e o Community Mod Framework não alteram este arquivo.
+ [*]Substitui o arquivo do editor de ordens comerciais do jogo (trade_order_lateral_view.gui), portanto, conflita com outros mods que substituam o mesmo arquivo.
 [/list]
 
 [h1]FAQ[/h1]

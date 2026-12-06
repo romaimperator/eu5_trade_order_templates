@@ -5,23 +5,23 @@ Plantillas de Órdenes Comerciales / Trade Order Templates
 
 [quote]
 [h1]Trade Order Templates[/h1]
-Guarda la orden comercial que estés editando como una plantilla con nombre y cárgala más tarde en cualquier editor de órdenes comerciales, ya sea en esta partida o en la siguiente. Configura tus órdenes favoritas una sola vez en lugar de tener que reconstruirlas en cada campaña.
+Guarda la orden comercial que estés editando como una plantilla con nombre y luego cárgala en cualquier partida. Configura tus órdenes favoritas una sola vez en lugar de volver a crearlas en cada campaña.
 
 [h1]Características[/h1]
 [list]
- [*][b]Sección de plantillas[/b]: Añade un botón de [b]Mostrar plantillas[/b] al editor de órdenes comerciales. Abre una lista desplazable de 20 espacios para plantillas, cada uno con botones de Cargar, Guardar y Eliminar.
+ [*][b]Sección de plantillas[/b]: Añade un botón de [b]Mostrar plantillas[/b] al editor de órdenes comerciales. Abre una lista desplazable de 20 espacios de plantillas, cada uno con botones de Cargar, Guardar y Eliminar.
  [*][b]Plantillas con nombre[/b]: Escribe un nombre antes de guardar para nombrar o renombrar un espacio. Cada fila muestra el nombre de la plantilla y un resumen de la orden guardada: enfoque, número de entradas, capacidad y beneficio mínimo.
- [*][b]Persistencia entre partidas[/b]: Las plantillas se almacenan fuera de tus partidas guardadas, por lo que están disponibles en cada campaña, incluidas las partidas iniciadas antes de instalar el mod.
- [*][b]Sin sobrescrituras accidentales[/b]: Guardar sobre una plantilla o eliminar una requiere un segundo clic de confirmación.
+ [*][b]Persistentes entre partidas[/b]: Las plantillas se almacenan fuera de tus partidas guardadas, por lo que están disponibles en cada campaña, incluidas las partidas iniciadas antes de instalar el mod.
+ [*][b]Sin sobrescrituras accidentales[/b]: Guardar sobre una plantilla o eliminar una requiere un segundo clic.
 [/list]
 
 [h1]Qué almacena una plantilla[/h1]
 [list]
- [*]Entradas de bienes en su orden, hasta 32: bienes específicos y entradas de "Cualquiera" (Cualquier importación, Cualquier exportación, Cualquier necesidad de construcción, Cualquier necesidad de edificio, Cualquier necesidad de población, Cualquier alimento).
- [*]Enfoque: Enfoque en beneficio, Enfoque en alimentos o Enfoque en escasez.
- [*]Mercados de importación y exportación: Cualquier mercado, grupos de mercados (Propios, Domésticos, Vasallos, Coloniales, Fuentes de instituciones) o Selección personalizada.
- [*]Capacidad, como porcentaje o cantidad.
- [*]Beneficio mín., y si está activado o no.
+ [*]Entradas de bienes en su orden, hasta 32: bienes específicos y las entradas de "Cualquiera" (Cualquier importación, Cualquier exportación, Cualquier necesidad de construcción, Cualquier necesidad de edificio, Cualquier necesidad de población, Cualquier alimento)
+ [*]Enfoque: Enfoque en beneficio, Enfoque en alimento o Enfoque en escasez
+ [*]Mercados de importación y exportación: Cualquier mercado, grupos de mercados (Propios, Domésticos, Vasallos, Coloniales, Fuentes de instituciones) o Selección personalizada
+ [*]Capacidad, como porcentaje o cantidad
+ [*]Beneficio mín., y si está activado
 [/list]
 
 [h1]Cómo usarlo[/h1]
@@ -33,24 +33,23 @@ Guarda la orden comercial que estés editando como una plantilla con nombre y c�
 
 [h1]Limitaciones[/h1]
 [list]
- [*]Los nombres pueden contener letras, dígitos, espacios y - _ . (hasta 20 caracteres). Escribe el nombre: el texto pegado y las ediciones en medio de un nombre no pueden leerse, y el panel te pedirá que borres el cuadro y lo escribas de nuevo.
- [*]Una plantilla guardada con Selección personalizada se carga con la Selección personalizada activada, pero los mercados que elegiste no se almacenan, por lo que deberás elegirlos de nuevo tras cargarla.
+ [*]Los nombres pueden usar letras, dígitos, espacios y - _ . (hasta 20 caracteres). Escribe el nombre: el texto pegado y las ediciones en medio de un nombre no pueden leerse, y el panel te pedirá que borres el cuadro y lo escribas de nuevo.
+ [*]Una plantilla guardada con Selección personalizada se carga con la Selección personalizada activada, pero los mercados que elegiste no se almacenan, por lo que deberás elegirlos de nuevo después de cargarla.
  [*]La capacidad y el beneficio mínimo se almacenan con hasta 3 decimales.
 [/list]
 
 [h1]Compatibilidad[/h1]
 [list]
- [*]Funciona en partidas ya guardadas.
- [*]No es compatible con Ironman/Logros.
- [*]Reemplaza el archivo del editor de órdenes comerciales del juego (trade_order_lateral_view.gui), por lo que entra en conflicto con otros mods que reemplacen el mismo archivo. Glorp UI y el Community Mod Framework no lo modifican.
+ [*]Funciona en partidas ya existentes.
+ [*]Reemplaza el archivo del editor de órdenes comerciales del juego (trade_order_lateral_view.gui), por lo que entra en conflicto con otros mods que reemplacen el mismo archivo.
 [/list]
 
 [h1]FAQ[/h1]
 [b]¿Dónde se guardan mis plantillas?[/b]
- En pin_collections.txt en la carpeta de usuario del juego (Documents/Paradox Interactive/Europa Universalis V), junto a las carpetas de mods y partidas guardadas. Se guardan en tu ordenador, no dentro de una partida guardada.
+ En pin_collections.txt en la carpeta de usuario del juego (Documents/Paradox Interactive/Europa Universalis V), junto a las carpetas de mods y partidas guardadas. Se guardan en tu ordenador, no en una partida guardada.
 
 [b]¿Cargar una plantilla aplica la orden?[/b]
- No. Cargar rellena el editor con la configuración de la plantilla. Revísala y aplica la orden de la misma manera que lo harías con una configurada a mano.
+ No. Cargar rellena el editor con la configuración de la plantilla. Revísala y aplica la orden de la misma manera que una que hayas configurado a mano.
 
 [h1]Registro de cambios[/h1]
 Consulta las [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Notas de cambios en la página del workshop[/url].
