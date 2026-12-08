@@ -1,6 +1,7 @@
 {
   "version": 1,
   "entries": {
-    "main:release": "0.1.0"
+    "main:release": "0.1.1",
+    "main:dev": "0.1.1"
   }
 }
