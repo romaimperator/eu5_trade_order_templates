@@ -1,0 +1,16 @@
+﻿# Rebuilds the goods list the trade order editor's templates use once the player has a country
+# and the lobby is closed. That covers every save load, including saves started without the mod.
+# A new game also gets the list from on_game_started_after_lobby; building it twice does no harm.
+# Host only (or single player): a scripted GUI Execute reaches every machine.
+widget = {
+	name = "tot_goods_loader"
+	size = { 0 0 }
+	datacontext = "[GetPlayer]"
+	visible_at_creation = no
+	visible = "[And3(Country.IsValid, Not(IsLobbyOpen), Or(Not(GameIsMultiplayer), IsHost))]"
+
+	state = {
+		name = _show
+		on_start = "[GetScriptedGui('tot_refresh_goods').Execute(GuiScope.End)]"
+	}
+}

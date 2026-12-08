@@ -5,7 +5,8 @@ It parses the generated workers, driver chains, name decoder, buttons and row te
 them against a simulated editor, pin collections and GUI variables, using float32 arithmetic
 like the game. It covers names (typing, backspace, paste), the slots, Save / Overwrite? /
 Load / Delete?, the row summaries and header, and capacity / min profit round trips. Texts come
-from the English localization file, and every key the section uses must be in it.
+from the English localization file, and every key the section uses must be in it. Every game
+starts without the script goods list (tot_goods), which Show templates asks the game to build.
 
 It doesn't cover goods entries or markets: their workers need the editor's entry list and
 market data, so they are skipped (listed at the end). Those were verified in-game.
@@ -120,18 +121,39 @@ def literal(v):
     return f32(float(x)) if kind == "float" else int(x) if kind == "int32" else x == "yes"
 
 
-S = {}  # simulated world: pins, GUI variables, name editbox text, editor view
+S = {}  # simulated world: pins, GUI variables, name editbox text, editor view, goods list size
+GOODS = 75  # vanilla goods types
+FILLS = []  # goods list sizes after each tot_fill_goods run
 
 
 def reset_world():
     S.clear()
-    S.update(pins={}, vars={}, editbox="", view=dict(
+    S.update(pins={}, vars={}, editbox="", goods=0, view=dict(
         GetAllocatedValue=f32(0), GetIsPercentage=False, GetMinProfit=f32(0), GetUseMinProfit=False,
         GetMode=0, entries=0))
 
 
 def do(fn):
     return ("do", fn)
+
+
+def fill_goods():
+    """The tot_fill_goods scripted GUI: builds the goods list unless it has entries. The game runs
+    it as a command, in a later frame; nothing here depends on how much later, since the list
+    stays hidden until it's built."""
+    if not S["goods"]:
+        S["goods"] = GOODS
+    FILLS.append(S["goods"])
+
+
+def get_global_list(name):
+    assert name == "tot_goods", name
+    return ("model", S["goods"])
+
+
+def scripted_gui(name):
+    assert name == "tot_fill_goods", name
+    return ("sgui", name)
 
 
 GLOBALS = {
@@ -147,6 +169,7 @@ GLOBALS = {
     "Localize": localize, "SelectLocalization": lambda c, x, y: localize(x if c else y),
     "EqualTo_string": lambda x, y: x == y, "StringIsEmpty": lambda x: x == "",
     "Pin": lambda c: ("pin", c),
+    "GetGlobalList": get_global_list, "GetScriptedGui": scripted_gui,
     "GetTextFromSelfOrAnyChildEditbox": lambda w: S["editbox"],
     "PdxClearEditBoxText": lambda w: do(clear_editbox),
     "PdxGuiTriggerAllAnimations": lambda name: do(lambda: trigger(name)),
@@ -157,7 +180,7 @@ def ev(n):
     if n[0] == "lit":
         return literal(n[1])
     if n[0] == "name":
-        if n[2] in ("TradeOrderLateralView", "GetVariableSystem", "PdxGuiWidget"):
+        if n[2] in ("TradeOrderLateralView", "GetVariableSystem", "PdxGuiWidget", "GuiScope", "GetPlayer"):
             return (n[2],)
         raise Unsupported(n[2])
     _, obj, name, args = n
@@ -169,6 +192,14 @@ def ev(n):
     a = [ev(x) for x in args]
     if o == ("PdxGuiWidget",) or o == ("widget",):
         return ("widget",)
+    if o == ("GetPlayer",) and name == "MakeScope":
+        return ("player",)
+    if o in (("GuiScope",), ("guiscope",)) and name in ("SetRoot", "End"):
+        assert name == "End" or a == [("player",)], a
+        return ("guiscope",)
+    if o == ("sgui", "tot_fill_goods") and name == "Execute":
+        assert a == [("guiscope",)], a
+        return do(fill_goods)
     if o == ("GetVariableSystem",):
         vs = S["vars"]
         if name == "Get":
@@ -337,6 +368,7 @@ def run_trigger(name):
             continue
         if entry_marker:  # lives inside the editor's entry list: exists only for real entries
             ok = ok and int(entry_marker.group(1)) <= S["view"]["entries"]
+        ok = ok and S["goods"] > 0  # a one-item datamodel over the goods list
         if ok:
             todo.append(action)
     for action in todo:
@@ -403,7 +435,7 @@ def backspace():
 # ---- UI: buttons and texts
 
 BUTTON = re.compile(r'(\t+)button_regular = \{\n\1\tsize = \{ \d+ 28 \}\n\1\ttext = "([^"]*)"\n'
-                    r'((?:\1\t(?:visible|enabled|onclick) = "\[.*\]"\n)*)\1\}')
+                    r'(?:\1\ttooltip = "\w+"\n)?((?:\1\t(?:visible|enabled|onclick) = "\[.*\]"\n)*)\1\}')
 
 
 def buttons(text):
@@ -439,6 +471,7 @@ def visible_button(label, slot):
 def click(label, slot=None):
     b = visible_button(label, slot)
     assert b, f"{label} slot {slot} not visible"
+    assert not slot or ev(parse(g.LIST_OPEN)), f"{label} slot {slot}: list not shown"
     assert holds(b["enabled"]), f"{label} slot {slot} disabled"
     for line in b["onclick"]:
         run_line(line)
@@ -536,7 +569,7 @@ def check(cond, msg):
 
 
 def localization():
-    used = set(re.findall(r'text = "(\w+)"', BLOCK)) | set(re.findall(r"'(TOT_\w+)'", BLOCK))
+    used = set(re.findall(r'(?:text|tooltip) = "(\w+)"', BLOCK)) | set(re.findall(r"'(TOT_\w+)'", BLOCK))
     check(used <= set(LOC), f"localization has every key: missing {sorted(used - set(LOC))}")
     check(set(LOC) <= used, f"every localization key is used: unused {sorted(set(LOC) - used)}")
     check(str(g.ENTRY_POSITIONS) in localize("TOT_HELP_TOO_MANY"),
@@ -545,7 +578,7 @@ def localization():
 
 def wrappers_built():
     """Entry positions whose clear-and-load wrapper exists in the current state."""
-    return [n for n, gate in enumerate(WRAPPERS, 1) if ev(parse(gate))]
+    return [n for n, gate in enumerate(WRAPPERS, 1) if S["goods"] and ev(parse(gate))]
 
 
 def scenario():
@@ -560,7 +593,14 @@ def scenario():
     v = S["view"]
 
     check(not enabled("Save", 1), "Save disabled before names are read")
+    # The list left open in another game, and this game has no goods list yet.
+    S["vars"]["tot_list"] = "yes"
+    check(not ev(parse(g.LIST_OPEN)) and visible_button("Show templates", None)
+          and not visible_button("Hide templates", None),
+          "list hidden, Show templates offered, while the game has no goods list")
     click("Show templates")
+    check(S["goods"] == GOODS and FILLS == [GOODS] and ev(parse(g.LIST_OPEN)),
+          f"Show templates builds the goods list and shows the list: {S['goods']} goods")
     check(S["vars"].get("tot_decoded") == "yes" and DECODES == [str(n) for n in range(1, g.SLOTS + 1)],
           f"names read after Show templates: slots {DECODES}")
     check(row_text(1) == "1. Unnamed  |  Food focus, 0 entries, 118.8%, min profit -10.50",
@@ -662,6 +702,18 @@ def scenario():
     check(row_text(1).startswith("1. Zed  |"), "reopening after Reset reads the names again: " + row_text(1))
 
 
+def without_goods_list():
+    """What the list's goods gate prevents: with no goods list no worker exists, so a save runs
+    its chain and writes nothing."""
+    reset_world()
+    S["vars"].update(tot_decoded="yes", tot_col="tot_slot_3", tot_slot="3", tot_action="save")
+    S["view"].update(entries=2, GetUseMinProfit=True)
+    run_action_chain()
+    check(yes_keys(3) == [] and CHAINS[-1][-1] == "tot_save_done",
+          f"a save without the goods list writes nothing: keys {yes_keys(3)}")
+    DECODES.clear()
+
+
 def number_round_trips(count=150):
     """Saves capacity / min profit values to one slot (overwriting each time) and loads them back
     into an editor set to different values."""
@@ -730,6 +782,7 @@ def entry_limits():
 
 if __name__ == "__main__":
     localization()
+    without_goods_list()
     scenario()
     number_round_trips()
     entry_limits()

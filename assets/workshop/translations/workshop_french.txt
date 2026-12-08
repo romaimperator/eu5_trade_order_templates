@@ -42,13 +42,14 @@ Enregistrez l'ordre commercial que vous modifiez sous forme de modèle nommé, p
 [list]
  [*]Fonctionne avec les sauvegardes existantes.
  [*]Remplace le fichier de l'éditeur d'ordres commerciaux du jeu (trade_order_lateral_view.gui), il entre donc en conflit avec d'autres mods qui remplacent le même fichier.
+ [*]Compatible avec Glorp UI (l'ordre de chargement n'a pas d'importance).
 [/list]
 
 [h1]FAQ[/h1]
-[b]Où sont enregistrés mes modèles ?[/b]
- Dans pin_collections.txt dans le dossier utilisateur du jeu (Documents/Paradox Interactive/Europa Universalis V), à côté des dossiers des mods et des sauvegardes. Ils sont conservés sur votre ordinateur, et non dans une sauvegarde.
+[b]Où sont enregistrés mes modèles?[/b]
+ Dans pin_collections.txt dans le dossier utilisateur du jeu (Documents/Paradox Interactive/Europa Universalis V), à côté des dossiers de mods et de sauvegardes. Ils sont conservés sur votre ordinateur, et non dans une sauvegarde.
 
-[b]Le chargement d'un modèle applique-t-il l'ordre ?[/b]
+[b]Le chargement d'un modèle applique-t-il l'ordre?[/b]
  Non. Le chargement remplit l'éditeur avec les paramètres du modèle. Examinez-les et appliquez l'ordre de la même manière que si vous l'aviez configuré manuellement.
 
 [h1]Journal des modifications[/h1]

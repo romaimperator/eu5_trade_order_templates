@@ -118,6 +118,13 @@ DEC_NUM = gvar("tot_dec")
 DEC_PIN = f"Pin({gvar('tot_dcol')})"
 IDLE = f"Not({V}.Exists('tot_action'))"
 DECODED = f"{V}.Exists('tot_decoded')"
+# The script goods list (tot_goods) backs every worker, so with it empty an action would do
+# nothing. The game builds it on a new game and on every save load; in case it's still missing,
+# Show templates asks the game to build it (the tot_fill_goods scripted GUI does nothing if it's
+# there), and the list stays hidden until it exists.
+GOODS_READY = "GreaterThan_int32(GetDataModelSize(GetGlobalList('tot_goods')), '(int32)0')"
+FILL_GOODS = "GetScriptedGui('tot_fill_goods').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)"
+LIST_OPEN = f"And({V}.Exists('tot_list'), {GOODS_READY})"
 
 
 def slot_pin(s):
@@ -498,11 +505,12 @@ def build_ui(out):
     w("\t\t\t\t\thbox = {\n")
     w("\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
     w("\t\t\t\t\t\tspacing = 6\n")
-    list_open = f"{V}.Exists('tot_list')"
-    # Opening the list also reads every slot's name, once per session and unless another action
-    # is running. The names stay in GUI variables, and Save and Delete read their slot again.
+    list_open = LIST_OPEN
+    # Opening the list also builds the goods list if the game lacks it, and reads every slot's
+    # name, once per session and unless another action is running. The names stay in GUI
+    # variables, and Save and Delete read their slot again.
     button(out, 6, "TOT_SHOW_TEMPLATES", 150, visible=f"Not({list_open})",
-           onclicks=[f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
+           onclicks=[FILL_GOODS, f"{V}.Set('tot_list', 'yes')", f"{V}.Clear('tot_confirm')",
                      f"{V}.Set(Select_CString(And({IDLE}, Not({DECODED})), 'tot_action', 'tot_junk'), 'decode')"])
     button(out, 6, "TOT_HIDE_TEMPLATES", 150, visible=list_open,
            onclicks=[f"{V}.Clear('tot_list')", f"{V}.Clear('tot_confirm')"])

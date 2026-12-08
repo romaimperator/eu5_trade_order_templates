@@ -1,0 +1,23 @@
+﻿# Rebuilds the goods list on a save load. The tot_goods_loader scripted widget runs it once the
+# lobby is closed, so the list also picks up goods a patch or another mod added since the save.
+tot_refresh_goods = {
+	effect = {
+		tot_populate_goods = {}
+	}
+}
+
+# Builds the goods list if the game doesn't have it yet. Show templates runs it in case the
+# list is still missing when the templates open.
+tot_fill_goods = {
+	effect = {
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_global_variable_list = tot_goods }
+					NOT = { global_variable_list_size = { name = tot_goods value > 0 } }
+				}
+			}
+			tot_populate_goods = {}
+		}
+	}
+}

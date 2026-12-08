@@ -1,3 +1,1 @@
-- Adiciona uma seção de Templates ao editor de ordens comerciais com 20 slots nomeados: Save armazena a ordem que você está editando, Load preenche o editor a partir de um slot em qualquer jogo, e Delete esvazia o slot
-- Um template armazena as entradas de mercadorias em sua ordem (até 32), o foco, os mercados de importação e exportação (Qualquer Mercado, grupos de mercados ou Seleção Personalizada), a capacidade como porcentagem ou valor, e o lucro mínimo e se ele está ativado
-- Uma ordem com mais de 32 entradas de mercadorias exibe um aviso abaixo do botão Show Templates, já que o Save mantém apenas as primeiras 32
+- Corrige bug que fazia com que o botão Salvar não fizesse nada

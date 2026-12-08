@@ -1,3 +1,1 @@
-- Dodaje sekcję Szablonów do edytora zleceń handlowych z 20 nazwanymi slotami: Zapisz przechowuje edytowane zlecenie, Wczytaj wypełnia edytor z wybranego slotu w dowolnej grze, a Usuń opróżnia slot
-- Szablon przechowuje wpisy towarów w ich kolejności (do 32), focus, rynki importu i eksportu (Dowolny Rynek, grupy rynków lub Własny Wybór), pojemność jako procent lub wartość oraz minimalny zysk i informację, czy jest on włączony
-- Zlecenie z więcej niż 32 wpisami towarów wyświetla ostrzeżenie pod przyciskiem Pokaż Szablony, ponieważ funkcja Zapisz przechowuje tylko pierwsze 32 wpisy
+- Naprawiono błąd, który powodował, że funkcja Zapisz (Save) nie działała

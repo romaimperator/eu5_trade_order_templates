@@ -12,7 +12,7 @@ Guarda la orden comercial que estés editando como una plantilla con nombre y lu
  [*][b]Sección de plantillas[/b]: Añade un botón de [b]Mostrar plantillas[/b] al editor de órdenes comerciales. Abre una lista desplazable de 20 espacios de plantillas, cada uno con botones de Cargar, Guardar y Eliminar.
  [*][b]Plantillas con nombre[/b]: Escribe un nombre antes de guardar para nombrar o renombrar un espacio. Cada fila muestra el nombre de la plantilla y un resumen de la orden guardada: enfoque, número de entradas, capacidad y beneficio mínimo.
  [*][b]Persistentes entre partidas[/b]: Las plantillas se almacenan fuera de tus partidas guardadas, por lo que están disponibles en cada campaña, incluidas las partidas iniciadas antes de instalar el mod.
- [*][b]Sin sobrescrituras accidentales[/b]: Guardar sobre una plantilla o eliminar una requiere un segundo clic.
+ [*][b]Sin sobrescrituras accidentales[/b]: Sobrescribir una plantilla o eliminarla requiere un segundo clic.
 [/list]
 
 [h1]Qué almacena una plantilla[/h1]
@@ -35,13 +35,14 @@ Guarda la orden comercial que estés editando como una plantilla con nombre y lu
 [list]
  [*]Los nombres pueden usar letras, dígitos, espacios y - _ . (hasta 20 caracteres). Escribe el nombre: el texto pegado y las ediciones en medio de un nombre no pueden leerse, y el panel te pedirá que borres el cuadro y lo escribas de nuevo.
  [*]Una plantilla guardada con Selección personalizada se carga con la Selección personalizada activada, pero los mercados que elegiste no se almacenan, por lo que deberás elegirlos de nuevo después de cargarla.
- [*]La capacidad y el beneficio mínimo se almacenan con hasta 3 decimales.
+ [*]La capacidad y el beneficio mínimo se almacenan con 3 decimales.
 [/list]
 
 [h1]Compatibilidad[/h1]
 [list]
  [*]Funciona en partidas ya existentes.
  [*]Reemplaza el archivo del editor de órdenes comerciales del juego (trade_order_lateral_view.gui), por lo que entra en conflicto con otros mods que reemplacen el mismo archivo.
+ [*]Compatible con Glorp UI (el orden de carga no importa).
 [/list]
 
 [h1]FAQ[/h1]

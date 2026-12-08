@@ -1,11 +1,7 @@
-﻿# Build the goods list for new games and for loaded saves, including saves started without the mod.
-on_game_start_after_lobby = {
-	on_actions = {
-		tot_on_init_lobby
-	}
-}
-
-on_game_load_after_lobby = {
+﻿# Build the goods list for a new game. The game fires this once after country selection.
+# Loaded saves rebuild the list from the tot_goods_loader scripted widget
+# (in_game/gui/tot_goods_loader.gui), and Show templates builds it if it's still missing.
+on_game_started_after_lobby = {
 	on_actions = {
 		tot_on_init_lobby
 	}

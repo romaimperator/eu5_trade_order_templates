@@ -1,0 +1,1 @@
+﻿gui/tot_goods_loader.gui = tot_goods_loader

@@ -1,6 +1,7 @@
 ﻿# Every goods type, in a global list the trade order editor reads: its template workers match
 # saved goods keys against it, and it backs their one-item datamodels.
-# Called once per lobby from tot_on_init_lobby.
+# Called on a new game (tot_on_init_lobby), on every save load (the tot_refresh_goods scripted
+# GUI) and from Show templates if the list is still missing (tot_fill_goods).
 tot_populate_goods = {
 	clear_global_variable_list = tot_goods
 	every_goods = {

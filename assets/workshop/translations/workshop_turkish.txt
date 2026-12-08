@@ -9,7 +9,7 @@ Düzenlediğiniz ticaret emrini isimlendirilmiş bir şablon olarak kaydedin ve 
 
 [h1]Özellikler[/h1]
 [list]
- [*][b]Şablonlar bölümü[/b]: Ticaret emri düzenleyicisine bir [b]Şablonları göster[/b] butonu ekler. Bu buton, her birinde Yükle, Kaydet ve Sil butonları bulunan 20 şablon yuvasından oluşan kaydırılabilir bir liste açar.
+ [*][b]Şablonlar bölümü[/b]: Ticaret emri düzenleyicisine bir [b]Şablonları göster[/b] butonu ekler. Bu buton; her birinde Yükle, Kaydet ve Sil butonları bulunan 20 şablon yuvasından oluşan kaydırılabilir bir liste açar.
  [*][b]İsimlendirilmiş şablonlar[/b]: Bir yuvayı isimlendirmek veya yeniden adlandırmak için kaydetmeden önce bir isim yazın. Her satır, şablonun adını ve kaydedilen emrin özetini gösterir: odak, giriş sayısı, kapasite ve minimum kâr.
  [*][b]Oyunlar arası koruma[/b]: Şablonlar kayıtlı oyunlarınızın dışında saklanır, bu nedenle mod yüklendikten önce başlatılan kayıtlar da dahil olmak üzere her kampanyada kullanılabilirler.
  [*][b]Yanlışlıkla üzerine yazma engeli[/b]: Bir şablonun üzerine kaydetmek veya bir şablonu silmek ikinci bir tıklama gerektirir.
@@ -17,7 +17,7 @@ Düzenlediğiniz ticaret emrini isimlendirilmiş bir şablon olarak kaydedin ve 
 
 [h1]Bir Şablon Neleri Saklar[/h1]
 [list]
- [*]Sırasıyla 32 adede kadar mal girişi: belirli mallar ve "Herhangi" girişleri (Herhangi İthalat, Herhangi İhracat, Herhangi İnşaat İhtiyacı, Herhangi Bina İhtiyacı, Herhangi Nüfus İhtiyacı, Herhangi Gıda)
+ [*]Sırasıyla 32 adede kadar mal girişi: belirli mallar ve "Herhangi Bir" girişleri (Herhangi Bir İthalat, Herhangi Bir İhracat, Herhangi Bir İnşaat İhtiyacı, Herhangi Bir Bina İhtiyacı, Herhangi Bir Nüfus İhtiyacı, Herhangi Bir Gıda)
  [*]Odak: Kâr Odağı, Gıda Odağı veya Kıtlık Odağı
  [*]İthalat ve ihracat pazarları: Herhangi Bir Pazar, pazar grupları (Sahip Olunan, Yerel, Vasal, Sömürge, Kurum Kaynakları) veya Özel Seçim
  [*]Yüzde veya miktar olarak Kapasite
@@ -41,7 +41,8 @@ Düzenlediğiniz ticaret emrini isimlendirilmiş bir şablon olarak kaydedin ve 
 [h1]Uyumluluk[/h1]
 [list]
  [*]Mevcut kayıtlı oyunlarda çalışır.
- [*]Oyunun ticaret emri düzenleyici dosyasını (trade_order_lateral_view.gui) değiştirdiği için, aynı dosyayı değiştiren diğer modlarla çakışır.
+ [*]Oyunun ticaret emri düzenleyici dosyasını (trade_order_lateral_view.gui) değiştirir, bu nedenle aynı dosyayı değiştiren diğer modlarla çakışır.
+ [*]Glorp UI ile uyumludur (yükleme sırası önemli değildir).
 [/list]
 
 [h1]SSS[/h1]

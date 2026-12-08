@@ -1,3 +1,1 @@
-- Añade una sección de Plantillas al editor de órdenes comerciales con 20 espacios nombrados: Guardar almacena la orden que estás editando, Cargar rellena el editor desde un espacio en cualquier partida y Eliminar vacía el espacio
-- Una plantilla almacena las entradas de mercancías en su orden (hasta 32), el enfoque, los mercados de importación y exportación (Cualquier Mercado, grupos de mercados o Selección Personalizada), la capacidad como porcentaje o cantidad, y el beneficio mínimo y si este se encuentra activado
-- Una orden con más de 32 entradas de mercancías muestra una advertencia bajo el botón Mostrar Plantillas, ya que Guardar conserva solo las primeras 32
+- Se ha corregido el error que causaba que el botón de Guardar no hiciera nada

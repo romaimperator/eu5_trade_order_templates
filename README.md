@@ -52,9 +52,9 @@ Edit the generator, not the generated file. Any other mod that overrides the sam
 with this one.
 
 After changing the generator, run `python3 tools/simulate_templates.py`. It checks the generated
-section without the game (names, slots, Save/Load/Delete, row texts, localization keys, and
-capacity and min profit round trips) and exits with status 1 if a check fails. Goods entries and
-markets still need a check in game.
+section without the game (the goods list, names, slots, Save/Load/Delete, row texts, localization
+keys, and capacity and min profit round trips) and exits with status 1 if a check fails. Goods
+entries and markets still need a check in game.
 
 The generator also fixes one vanilla line: the editing card's tooltip took its market from the
 edited order, which a new order doesn't have, and flooded `error.log` on hover. It now uses the
@@ -62,8 +62,14 @@ editor's market. If a patch changes that line, the generator stops and says so.
 
 The section's text is in `main_menu/localization/english/trade_order_templates_l_english.yml`.
 
-The goods list the editor uses (`tot_goods`) is built by `tot_on_init_lobby` on game start and on
-every load, so it also works in saves started without the mod.
+The goods list the editor uses (`tot_goods`) is built without any other mod:
+
+- on a new game, from the game's `on_game_started_after_lobby`
+- on every save load, including saves started without the mod, by the `tot_goods_loader` scripted
+  widget (`in_game/gui/tot_goods_loader.gui`). Once the player has a country and the lobby is
+  closed, it runs the `tot_refresh_goods` scripted GUI, on the host only.
+- if it's still missing, by Show templates (the `tot_fill_goods` scripted GUI). The template list
+  stays hidden until the goods list exists, since every save, load and delete step reads it.
 
 ## How it works
 

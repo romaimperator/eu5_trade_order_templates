@@ -17,14 +17,14 @@ Speichere den Handelsauftrag, den du gerade bearbeitest, als benannte Vorlage un
 
 [h1]Was eine Vorlage speichert[/h1]
 [list]
- [*]Handelsgut-Einträge in ihrer Reihenfolge, bis zu 32: spezifische Handelsgüter und die "Beliebigen"-Einträge (Beliebiger Import, Beliebiger Export, Beliebiger Konstruktionsbedarf, Beliebiger Gebäudebedarf, Beliebiger Bevölkerungsbedarf, Beliebige Nahrung)
+ [*]Handelsgut-Einträge in ihrer Reihenfolge, bis zu 32: spezifische Handelsgüter und die "Beliebigen"-Einträge (Beliebiger Import, Beliebiger Export, Beliebiger Konstruktionsbedarf, Beliebiger Gebäudebedarf, Beliebiger Pop-Bedarf, Beliebige Nahrung)
  [*]Fokus: Profit-Fokus, Nahrungs-Fokus oder Knappheits-Fokus
  [*]Import- und Exportmärkte: Beliebiger Markt, Marktgruppen (Eigen, Inländisch, Vasall, Kolonial, Institutionsquellen) oder Benutzerdefinierte Auswahl
  [*]Kapazität, als Prozentsatz oder als absoluter Wert
  [*]Mindestprofit und ob dieser aktiviert ist
 [/list]
 
-[h1]Anleitung zur Verwendung[/h1]
+[h1]Anleitung zur Nutzung[/h1]
 [olist]
  [*]Richte einen Handelsauftrag im Editor ein.
  [*]Klicke auf [b]Vorlagen anzeigen[/b], gib einen Namen ein und klicke bei einem leeren Slot auf [b]Speichern[/b].
@@ -33,25 +33,26 @@ Speichere den Handelsauftrag, den du gerade bearbeitest, als benannte Vorlage un
 
 [h1]Einschränkungen[/h1]
 [list]
- [*]Namen können Buchstaben, Ziffern, Leerzeichen sowie - _ . enthalten (bis zu 20 Zeichen). Gib den Namen manuell ein: eingefügter Text oder Bearbeitungen in der Mitte eines Namens können nicht gelesen werden; das Panel fordert dich dann auf, das Feld zu leeren und den Namen erneut einzutippen.
+ [*]Namen können Buchstaben, Ziffern, Leerzeichen sowie - _ . enthalten (bis zu 20 Zeichen). Bitte tippe den Namen ein: eingefügter Text oder Bearbeitungen in der Mitte eines Namens können nicht gelesen werden; das Panel wird dich bitten, das Feld zu leeren und den Namen erneut einzutippen.
  [*]Eine Vorlage, die mit "Benutzerdefinierter Auswahl" gespeichert wurde, wird mit aktivierter "Benutzerdefinierter Auswahl" geladen, aber die gewählten Märkte werden nicht gespeichert. Wähle diese nach dem Laden bitte erneut aus.
- [*]Kapazität und Mindestprofit werden auf drei Dezimalstellen genau gespeichert.
+ [*]Kapazität und Mindestprofit werden auf 3 Dezimalstellen genau gespeichert.
 [/list]
 
 [h1]Kompatibilität[/h1]
 [list]
  [*]Funktioniert in bestehenden Spielständen.
- [*]Ersetzt die Datei des Editors für Handelsaufträge (trade_order_lateral_view.gui) und steht daher im Konflikt mit anderen Mods, die dieselbe Datei ersetzen.
+ [*]Ersetzt die Datei des Editors für Handelsaufträge (trade_order_lateral_view.gui) und kollidiert daher mit anderen Mods, die dieselbe Datei ersetzen.
+ [*]Kompatibel mit Glorp UI (die Lade-Reihenfolge spielt keine Rolle).
 [/list]
 
 [h1]FAQ[/h1]
 [b]Wo werden meine Vorlagen gespeichert?[/b]
- In der Datei pin_collections.txt im Benutzerordner des Spiels (Documents/Paradox Interactive/Europa Universalis V), neben den Mod- und Spielstand-Ordnern. Sie werden auf deinem Computer gespeichert, nicht innerhalb eines Spielstands.
+ In der Datei pin_collections.txt im Benutzerordner des Spiels (Documents/Paradox Interactive/Europa Universalis V), neben den Mod- und Spielstand-Ordnern. Sie werden auf deinem Computer gespeichert, nicht in einem Spielstand.
 
 [b]Wendet das Laden einer Vorlage den Auftrag direkt an?[/b]
  Nein. "Laden" füllt den Editor mit den Einstellungen der Vorlage. Überprüfe diese und wende den Auftrag auf die gleiche Weise an, wie du es bei einem manuell erstellten Auftrag tun würdest.
 
 [h1]Change Log[/h1]
-Siehe die [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Änderungshinweise auf der Workshop-Seite[/url].
+Siehe die [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Änderungshistorie auf der Workshop-Seite[/url].
 [/quote]
 

@@ -10,18 +10,18 @@ Zapisuj edytowane zlecenia handlowe jako nazwane szablony, a następnie ładuj j
 [h1]Funkcje[/h1]
 [list]
  [*][b]Sekcja szablonów[/b]: Dodaje przycisk [b]Pokaż szablony[/b] do edytora zleceń handlowych. Otwiera on przewijaną listę 20 slotów na szablony, z których każdy posiada przyciski Ładuj, Zapisz i Usuń.
- [*][b]Nazwane szablony[/b]: Wpisz nazwę przed zapisaniem, aby nazwać lub zmienić nazwę slotu. Każdy wiersz wyświetla nazwę szablonu oraz podsumowanie zapisanego zlecenia: focus, liczbę wpisów, pojemność i minimalny zysk.
- [*][b]Zachowane między grami[/b]: Szablony są przechowywane poza plikami zapisu gry, dzięki czemu są dostępne w każdej kampanii, w tym w zapisach rozpoczętych przed instalacją moda.
+ [*][b]Nazwane szablony[/b]: Wpisz nazwę przed zapisaniem, aby nazwać lub zmienić nazwę slotu. Każdy wiersz wyświetla nazwę szablonu oraz podsumowanie zapisanego zlecenia: focus, liczbę wpisów, capacity oraz min profit.
+ [*][b]Zachowane między grami[/b]: Szablony są przechowywane poza plikami zapisów gry, dzięki czemu są dostępne w każdej kampanii, w tym w zapisach rozpoczętych przed instalacją moda.
  [*][b]Brak przypadkowych nadpisań[/b]: Nadpisanie szablonu lub jego usunięcie wymaga drugiego kliknięcia.
 [/list]
 
 [h1]Co przechowuje szablon[/h1]
 [list]
- [*]Wpisy towarów w ich kolejności, do 32 pozycji: konkretne towary handlowe oraz wpisy „Dowolny” (Dowolny Import, Dowolny Eksport, Dowolna Potrzeba Budowlana, Dowolna Potrzeba Budynku, Dowolna Potrzeba Populacji, Dowolne Jedzenie)
+ [*]Wpisy towarów w ich kolejności, do 32 pozycji: konkretne towary handlowe oraz wpisy „Dowolny” (Dowolny Import, Dowolny Eksport, Dowolna Potrzeba Budowy, Dowolna Potrzeba Budynku, Dowolna Potrzeba Populacji, Dowolne Jedzenie)
  [*]Focus: Focus na Zysk, Focus na Jedzenie lub Focus na Niedobory
  [*]Rynki importu i eksportu: Dowolny Rynek, grupy rynków (Własne, Krajowe, Podległe, Kolonialne, Źródła Instytucji) lub Własny Wybór
- [*]Pojemność, jako procent lub konkretna wartość
- [*]Min. Zysk oraz informacja, czy jest on włączony
+ [*]Capacity, jako procent lub wartość
+ [*]Min. Profit oraz informacja, czy jest on włączony
 [/list]
 
 [h1]Jak używać[/h1]
@@ -35,13 +35,14 @@ Zapisuj edytowane zlecenia handlowe jako nazwane szablony, a następnie ładuj j
 [list]
  [*]Nazwy mogą zawierać litery, cyfry, spacje oraz znaki - _ . (do 20 znaków). Wpisuj nazwę ręcznie: wklejony tekst oraz edycje w środku nazwy nie mogą zostać odczytane, a panel poprosi o wyczyszczenie pola i ponowne wpisanie nazwy.
  [*]Szablon zapisany z opcją Własny Wybór ładuje się z włączoną tą opcją, ale wybrane rynki nie są przechowywane, więc należy wybrać je ponownie po załadowaniu.
- [*]Pojemność i minimalny zysk są zapisywane z dokładnością do 3 miejsc po przecinku.
+ [*]Capacity oraz min profit są zapisywane z dokładnością do 3 miejsc po przecinku.
 [/list]
 
 [h1]Kompatybilność[/h1]
 [list]
- [*]Działa w istniejących zapisach gry.
- [*]Zastępuje plik edytora zleceń handlowych w grze (trade_order_lateral_view.gui), więc koliduje z innymi modami zastępującymi ten sam plik.
+ [*]Działa w istniejących zapisach.
+ [*]Zastępuje plik edytora zleceń handlowych gry (trade_order_lateral_view.gui), więc koliduje z innymi modami zastępującymi ten sam plik.
+ [*]Kompatybilny z Glorp UI (kolejność ładowania nie ma znaczenia).
 [/list]
 
 [h1]FAQ[/h1]
@@ -52,6 +53,6 @@ Zapisuj edytowane zlecenia handlowe jako nazwane szablony, a następnie ładuj j
  Nie. Funkcja Ładuj wypełnia edytor ustawieniami z szablonu. Przejrzyj je i zastosuj zlecenie w ten sam sposób, w jaki robisz to przy ręcznej konfiguracji.
 
 [h1]Dziennik zmian[/h1]
-Zobacz [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]Notatki o zmianach na stronie warsztatu[/url].
+Zobacz [url=https://steamcommunity.com/sharedfiles/filedetails/changelog/3851479423]notatki o zmianach na stronie warsztatu[/url].
 [/quote]
 
