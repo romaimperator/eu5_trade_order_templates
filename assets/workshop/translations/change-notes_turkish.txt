@@ -1,1 +1,4 @@
-- Kaydet butonunun hiçbir işlem yapmamasına neden olan hata giderildi
+- Oyun sürümü 1.4.10 ile uyumludur
+- 1.4.10 sürümünden beri bazı dillerde buton etiketlerinin kesilme sorunu giderildi: artık sığacak şekilde küçülüyorlar
+- Bazı dillerdeki uzun şablon özetlerinin ticaret emri panelini çok genişletmesi ve Sil butonlarının tıklanamaz hale gelmesi sorunu giderildi
+- Uzun yardım metinleri ve 32'den fazla giriş uyarısı artık küçülmek yerine ikinci satıra kayıyor

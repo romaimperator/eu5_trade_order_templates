@@ -1,1 +1,4 @@
-- Naprawiono błąd, który powodował, że funkcja Zapisz (Save) nie działała
+- Kompatybilny z wersją gry 1.4.10
+- Naprawia ucinanie etykiet przycisków w niektórych językach od wersji 1.4.10: teraz zmniejszają się, aby pasować do obszaru
+- Naprawia zbyt długie podsumowania szablonów w niektórych językach, które sprawiały, że panel zleceń handlowych był zbyt szeroki, przez co przyciski usuwania były nieklikalne
+- Długie teksty pomocy oraz ostrzeżenie o więcej niż 32 wpisach są teraz przenoszone do drugiej linii zamiast być zmniejszanymi

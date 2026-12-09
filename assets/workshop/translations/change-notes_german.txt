@@ -1,1 +1,4 @@
-- Behebt einen Fehler, durch den die Funktion „Speichern“ keine Wirkung hatte
+- Kompatibel mit Spielversion 1.4.10
+- Behebt das Problem, dass Button-Beschriftungen in einigen Sprachen seit 1.4.10 abgeschnitten wurden: Diese verkleinern sich nun, um zu passen
+- Behebt das Problem, dass lange Template-Zusammenfassungen in einigen Sprachen das Handelsauftrags-Panel zu breit machten, wodurch die Löschen-Buttons nicht mehr anklickbar waren
+- Lange Hilfetexte und die Warnung bei mehr als 32 Einträgen werden nun in eine zweite Zeile umgebrochen, anstatt verkleinert zu werden

@@ -1,7 +1,7 @@
 {
     "name": "Trade Order Templates Local",
     "id": "romaimperator.trade_order_templates.local",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "game_id": "eu5",
     "supported_game_version": "1.4.*",
     "short_description": "Save trade orders as named templates and load them into the trade order editor in any game.",

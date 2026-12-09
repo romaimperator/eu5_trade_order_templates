@@ -1,1 +1,4 @@
-- Correction du bug qui faisait que l'option « Sauvegarder » ne produisait aucun effet
+- Compatible avec la version 1.4.10 du jeu
+- Corrige le problème des libellés de boutons tronqués dans certaines langues depuis la version 1.4.10 : ils s'adaptent désormais à la taille disponible
+- Corrige le problème des résumés de modèles trop longs dans certaines langues qui rendaient le panneau d'ordres commerciaux trop large, rendant les boutons Supprimer incliquables
+- Le texte d'aide long et l'avertissement concernant le nombre d'entrées supérieur à 32 passent désormais à la ligne au lieu de rétrécir

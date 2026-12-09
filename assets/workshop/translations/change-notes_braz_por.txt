@@ -1,1 +1,4 @@
-- Corrige bug que fazia com que o botão Salvar não fizesse nada
+- Compatível com a versão do jogo 1.4.10
+- Corrige os rótulos dos botões que estavam sendo cortados em alguns idiomas desde a versão 1.4.10: agora eles diminuem para caber
+- Corrige resumos de templates longos em alguns idiomas que deixavam o painel de ordens comerciais largo demais, tornando os botões de Excluir inclicáveis
+- Textos de ajuda longos e o aviso de mais de 32 entradas agora quebram para uma segunda linha em vez de diminuírem

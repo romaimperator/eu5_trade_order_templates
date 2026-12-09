@@ -1,1 +1,4 @@
-- Se ha corregido el error que causaba que el botón de Guardar no hiciera nada
+- Compatible con la versión del juego 1.4.10
+- Corrige las etiquetas de los botones que se cortaban en algunos idiomas desde la versión 1.4.10: ahora se reducen para ajustarse
+- Corrige los resúmenes de plantillas largos en algunos idiomas que hacían que el panel de órdenes comerciales fuera demasiado ancho, dejando los botones de Eliminar inalcanzables
+- El texto de ayuda largo y la advertencia de más de 32 entradas ahora saltan a una segunda línea en lugar de reducirse
