@@ -41,6 +41,9 @@ ORDER_STEP = 0.05
 # they depend on. Tested in game: the delete clear and the save's bit workers.
 WORKER_BUILD = 0.1
 ANCHOR = '\t\t\t\tvisible = "[Not(TradeOrderLateralView.IsMarketPanelOpen)]"\n'
+# button_regular's text size, and the smallest size a label shrinks to before the game cuts it.
+BUTTON_FONTSIZE = 13
+BUTTON_FONTSIZE_MIN = 10
 # Vanilla fix: the editing card's tooltip takes the market from the edited order, which a new
 # order doesn't have yet, so hovering the card of a new order floods error.log with "No context
 # supplied" for TradeOrderItem.GetMarket and Market.GetMarketEntry. The editor's own market is the
@@ -387,11 +390,22 @@ def block(out, indent, lines):
         out.append(f"{t}{line}\n")
 
 
-def text_line(out, indent, raw, fontsize=None, visible=None, expand=True, key=None):
-    """A one-line text: raw_text, or with key, a localization key's text (which can hold icons and colours)."""
+def text_line(out, indent, raw, fontsize=None, visible=None, expand=True, key=None, wrap=False):
+    """A one-line text: raw_text, or with key, a localization key's text (which can hold icons and colours).
+    An expanding text_single that doesn't fit shrinks down to 8 px, then gets cut; one that doesn't
+    expand keeps its full width and widens the panel. With wrap, the text instead wraps onto more
+    lines at the width the layout gives it, like vanilla's hints panel footer, and keeps
+    text_single's colour and mouse transparency (text_multi's are #medium and opaque)."""
     t = "\t" * indent
-    out.append(f"{t}text_single = {{\n")
-    if expand:
+    if wrap:
+        out.append(f"{t}text_multi = {{\n")
+        out.append(f"{t}\tlayoutpolicy_horizontal = expanding\n")
+        out.append(f"{t}\tautoresize = yes\n")
+        out.append(f"{t}\tdefault_format = \"#high\"\n")
+        out.append(f"{t}\talwaystransparent = yes\n")
+    else:
+        out.append(f"{t}text_single = {{\n")
+    if expand and not wrap:
         out.append(f"{t}\tlayoutpolicy_horizontal = expanding\n")
     if visible:
         out.append(f"{t}\tvisible = \"[{visible}]\"\n")
@@ -405,11 +419,19 @@ def text_line(out, indent, raw, fontsize=None, visible=None, expand=True, key=No
 
 
 def button(out, indent, key, width, enabled=None, visible=None, onclicks=(), tooltip=None):
-    """A button labelled with the localization key's text."""
+    """A button labelled with the localization key's text. Since 1.4.10 button_regular cuts text
+    that doesn't fit with "...", so the label first shrinks to fit, down to BUTTON_FONTSIZE_MIN, as
+    vanilla's tab buttons do (button_main_tab in shared/buttons.gui). Some translations are wider
+    than their buttons."""
     t = "\t" * indent
     out.append(f"{t}button_regular = {{\n")
     out.append(f"{t}\tsize = {{ {width} 28 }}\n")
     out.append(f"{t}\ttext = \"{key}\"\n")
+    out.append(f"{t}\tblockoverride \"button_text_properties\" {{\n")
+    out.append(f"{t}\t\tdefault_format = \"#color_white\"\n")
+    out.append(f"{t}\t\tfontsize = {BUTTON_FONTSIZE}\n")
+    out.append(f"{t}\t\tfontsize_min = {BUTTON_FONTSIZE_MIN}\n")
+    out.append(f"{t}\t}}\n")
     if tooltip:
         out.append(f"{t}\ttooltip = \"{tooltip}\"\n")
     if visible:
@@ -454,22 +476,22 @@ def slot_row(out, s):
     out.append("\t\t\t\t\t\t\tspacing = 4\n")
     out.append("\t\t\t\t\t\t\tvbox = {\n")
     out.append("\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
+    out.append("\t\t\t\t\t\t\t\tignoreinvisible = yes\n")
     text_line(out, 8, title)
-    out.append("\t\t\t\t\t\t\t\thbox = {\n")
-    out.append("\t\t\t\t\t\t\t\t\tlayoutpolicy_horizontal = expanding\n")
-    out.append(f"\t\t\t\t\t\t\t\t\tvisible = \"[{saved}]\"\n")
+    # The summary is one wrapping text, so a long translation takes another line instead of
+    # widening the panel past the buttons. The GUI can't turn a number into text, so the minimum
+    # profit can't be an optional part of one string: there are two texts, with and without it.
     # Entries fill the positions from 1, so one entry means position 1 is used and 2 isn't.
     one = f"And({pinned(lit('e1_set'), pin)}, Not({pinned(lit('e2_set'), pin)}))"
     entries = f"SelectLocalization({one}, 'TOT_ENTRY', 'TOT_ENTRIES')"
-    text_line(out, 9, f"[{focus}], [{count}] [{entries}], ", fontsize=12, expand=False)
-    # Each decoded number appears once per row; the sign and unit are separate selects.
-    text_line(out, 9, f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]",
-              fontsize=12, expand=False)
-    text_line(out, 9, f", [{loc('TOT_MIN_PROFIT')}] [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
-                      f"[{saved_magnitude('mp', pin)}|2]", fontsize=12,
-              visible=pinned(lit("mp_use"), pin), expand=False)
-    out.append("\t\t\t\t\t\t\t\t\texpand = {}\n")
-    out.append("\t\t\t\t\t\t\t\t}\n")
+    # The sign and unit are separate selects around each decoded number.
+    summary = (f"[{focus}], [{count}] [{entries}], "
+               f"[{cap}|1][Select_CString({pct}, '%', Concatenate(' ', {loc('TOT_CAPACITY')}))]")
+    min_profit = (f", [{loc('TOT_MIN_PROFIT')}] [Select_CString({pinned(lit('mp_neg'), pin)}, '-', '')]"
+                  f"[{saved_magnitude('mp', pin)}|2]")
+    mp_use = pinned(lit("mp_use"), pin)
+    text_line(out, 8, summary + min_profit, fontsize=12, visible=f"And({saved}, {mp_use})", wrap=True)
+    text_line(out, 8, summary, fontsize=12, visible=f"And({saved}, Not({mp_use}))", wrap=True)
     out.append("\t\t\t\t\t\t\t}\n")
 
     clear_last = f"{V}.Clear(Select_CString({V}.HasValue('tot_last', '{s}'), 'tot_last', 'tot_junk'))"
@@ -530,7 +552,7 @@ def build_ui(out):
     w("\t\t\t\t\t}\n")
     # Save keeps the first ENTRY_POSITIONS entries; say so when the editor has more.
     too_many = f"GreaterThan_int32(GetDataModelSize({TV}.GetGoodsEntries), '(int32){ENTRY_POSITIONS}')"
-    text_line(out, 5, None, fontsize=14, visible=too_many, key="TOT_HELP_TOO_MANY")
+    text_line(out, 5, None, fontsize=14, visible=too_many, key="TOT_HELP_TOO_MANY", wrap=True)
     w("\t\t\t\t}\n")
 
     w("\t\t\t\tvbox = {\n")
@@ -556,7 +578,7 @@ def build_ui(out):
     w("\t\t\t\t\t}\n")
     help_text = (f"Localize(Select_CString({TYPED}, Select_CString({NAME_OK}, 'TOT_HELP_NAME_OK', "
                  f"'TOT_HELP_NAME_LOST'), 'TOT_HELP'))")
-    text_line(out, 5, f"[{help_text}]", fontsize=12)
+    text_line(out, 5, f"[{help_text}]", fontsize=12, wrap=True)
     # The rows scroll in a box SLOT_LIST_HEIGHT tall, so more slots don't push the editor down.
     # The scrollbar overlays the right edge, so the rows keep a margin clear of it.
     w("\t\t\t\t\tscrollvbox = {\n")

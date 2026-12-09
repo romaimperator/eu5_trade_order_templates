@@ -435,6 +435,7 @@ def backspace():
 # ---- UI: buttons and texts
 
 BUTTON = re.compile(r'(\t+)button_regular = \{\n\1\tsize = \{ \d+ 28 \}\n\1\ttext = "([^"]*)"\n'
+                    r'(?:\1\tblockoverride "\w+" \{\n(?:\1\t\t.*\n)*\1\t\}\n)?'
                     r'(?:\1\ttooltip = "\w+"\n)?((?:\1\t(?:visible|enabled|onclick) = "\[.*\]"\n)*)\1\}')
 
 
@@ -495,7 +496,7 @@ def render(raw):
 
 def row_text(s):
     parts = []
-    for _, body in re.findall(r"(\t+)text_single = \{\n((?:\1\t.*\n)*?)\1\}", ROWS[s]):
+    for _, body in re.findall(r"(\t+)text_(?:single|multi) = \{\n((?:\1\t.*\n)*?)\1\}", ROWS[s]):
         vis = re.findall(r'visible = "\[(.*)\]"', body)
         if vis and not holds(vis):
             continue
@@ -516,13 +517,13 @@ def help_text():
 
 
 def gated_texts(text):
-    """(visible expressions of the enclosing blocks, body) for each text_single in text."""
+    """(visible expressions of the enclosing blocks, body) for each text_single or text_multi in text."""
     out, stack = [], []
     lines = text.split("\n")
     i = 0
     while i < len(lines):
         line, stripped = lines[i], lines[i].strip()
-        if stripped == "text_single = {":
+        if stripped in ("text_single = {", "text_multi = {"):
             end = line[:len(line) - len(line.lstrip("\t"))] + "}"
             j = lines.index(end, i + 1)
             out.append(([e for block in stack for e in block], "\n".join(lines[i + 1:j]) + "\n"))
